@@ -1,0 +1,26 @@
+// 補助金の検索 API の Worker
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "queria-subsidy-search",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "account_id": "57c6a116efc637fc3f21d0affea15508",
+  // subsidy-search.queria.io で出す。workers.dev は計測用に残す
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [{ "pattern": "subsidy-search.queria.io", "custom_domain": true }],
+  "services": [
+    // データセットは data.queria.io を名前で、data-gateway へのサービスバインディングで読む。entrypoint の Internal は
+    // Queria の API の Worker 用の入口で、トークンなしで公開データを読める。refs/heads/main が指すバージョンを読む (src/source.ts)
+    { "binding": "GATEWAY", "service": "queria-data-gateway", "entrypoint": "Internal" },
+    // 法人番号から所在地と従業員数を引く。キーはこの Worker の入口で照合するので、プロファイル API では照合しない
+    { "binding": "PROFILE", "service": "queria-profile", "entrypoint": "Internal" },
+    // API キーの照合と回数の上限 (src/keys.ts)。queria.io の queria-api-keys
+    { "binding": "KEYS", "service": "queria-api-keys" },
+  ],
+  "vars": {
+    "DATA_URL": "https://data.queria.io/",
+    "JGRANTS_SOURCE": "datasets/queria/jgrants/",
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+}
