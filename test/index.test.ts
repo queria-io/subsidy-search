@@ -1,0 +1,127 @@
+import { env, exports } from "cloudflare:workers";
+import { beforeAll, describe, expect, it } from "vitest";
+
+// test/make-fixture.py が書いた 11 の募集回 (r01〜r11)
+import files from "virtual:fixture";
+
+beforeAll(async () => {
+  await Promise.all(
+    Object.entries(files).map(([path, body]) => env.DATA.put(`fixture/${path}`, body)),
+  );
+});
+
+type Body = {
+  applicant: Record<string, unknown>;
+  company: Record<string, unknown> | null;
+  total: number;
+  results: { round_id: string; title: string; conditions: Record<string, string> }[];
+  source: { dataset: string; version: string; attribution: string[] };
+  error?: { code: string };
+};
+
+const get = async (query: string) => {
+  const response = await exports.default.fetch(`https://subsidy-search.test/v1/subsidies?${query}`);
+  return { status: response.status, body: (await response.json()) as Body };
+};
+
+const ids = (body: Body) => body.results.map((r) => r.round_id).toSorted();
+
+describe("所在地・業種・従業員数で絞る", () => {
+  it("条件に合わない募集回を外し、受付中だけを返す", async () => {
+    const { status, body } = await get("prefecture_code=08&city=つくば市&industry=E&employees=50");
+    expect(status).toBe(200);
+    // r03 東京都・r05 水戸市・r06 農業・r09 901名以上・r10 横浜市は不一致、r07・r08 は受付中でない
+    expect(ids(body)).toEqual(["r01", "r02", "r04", "r11"]);
+    expect(body.source).toMatchObject({ dataset: "queria/jgrants", version: "fixture" });
+    expect(body.source.attribution[0]).toContain("Jグランツ");
+  });
+
+  it("条件ごとに一致か判定できないかを返す", async () => {
+    const { body } = await get("prefecture_code=08&city=つくば市&industry=E&employees=50");
+    const byId = Object.fromEntries(body.results.map((r) => [r.round_id, r.conditions]));
+    expect(byId.r02).toEqual({ area: "match", industry: "match", employees: "match" });
+    expect(byId.r11).toEqual({ area: "unknown", industry: "unknown", employees: "match" });
+  });
+
+  it("分からない値は外す理由にしない", async () => {
+    const { body } = await get("prefecture_code=08");
+    // 市区町村が分からないので r04・r05 は判定できない。業種・従業員数も判定できない
+    expect(ids(body)).toEqual(["r01", "r02", "r04", "r05", "r06", "r09", "r11"]);
+    const r04 = body.results.find((r) => r.round_id === "r04");
+    expect(r04?.conditions.area).toBe("unknown");
+  });
+
+  it("政令市の補助金は区の法人にも当てはまる", async () => {
+    const { body } = await get("prefecture_code=14&city=横浜市鶴見区");
+    expect(ids(body)).toContain("r10");
+  });
+
+  it("従業員数の上限を超えると外す", async () => {
+    const { body } = await get("prefecture_code=08&employees=500");
+    expect(ids(body)).not.toContain("r02");
+    expect(ids(body)).not.toContain("r09");
+  });
+
+  it("status で受付終了・受付開始前を含める", async () => {
+    expect(ids((await get("status=upcoming")).body)).toEqual(["r08"]);
+    expect(ids((await get("status=all")).body)).toContain("r07");
+  });
+
+  it("利用目的で絞る", async () => {
+    const { body } = await get(`purpose=${encodeURIComponent("設備整備・IT導入をしたい")}`);
+    expect(ids(body)).toEqual(["r01"]);
+  });
+
+  it("limit で件数を切り、total は切る前の数", async () => {
+    const { body } = await get("limit=2");
+    expect(body.results).toHaveLength(2);
+    expect(body.total).toBe(9);
+  });
+});
+
+describe("法人番号", () => {
+  it("所在地と従業員数をプロファイル API から引く", async () => {
+    const { status, body } = await get("corporate_number=1234567890123&industry=E");
+    expect(status).toBe(200);
+    expect(body.company).toMatchObject({
+      name: "テスト株式会社",
+      employees: 50,
+      industry: "製造業",
+    });
+    expect(body.applicant).toEqual({
+      prefecture_code: "08",
+      city_name: "つくば市",
+      industry_code: "E",
+      employees: 50,
+    });
+    expect(ids(body)).toEqual(["r01", "r02", "r04", "r11"]);
+  });
+
+  it("引数で渡した値を優先する", async () => {
+    const { body } = await get("corporate_number=1234567890123&employees=1000");
+    expect(body.applicant.employees).toBe(1000);
+    expect(ids(body)).toContain("r09");
+  });
+
+  it("無い法人は 404", async () => {
+    const { status, body } = await get("corporate_number=9999999999999");
+    expect(status).toBe(404);
+    expect(body.error?.code).toBe("not_found");
+  });
+});
+
+describe("入力の検査", () => {
+  it.each([
+    "corporate_number=123",
+    "prefecture_code=48",
+    "industry=Z",
+    "employees=-1",
+    "status=closed",
+    "limit=0",
+    "limit=101",
+  ])("%s は 400", async (query) => {
+    const { status, body } = await get(query);
+    expect(status).toBe(400);
+    expect(body.error?.code).toBe("invalid_request");
+  });
+});

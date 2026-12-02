@@ -1,0 +1,16 @@
+# CLAUDE.md
+
+Queria の補助金の検索 API (subsidy-search.queria.io)。法人番号か所在地・業種・従業員数から、対象になりうる補助金の募集回を返す Cloudflare Worker。照合の規則と応答の形は [DESIGN.md](DESIGN.md) が正。
+
+- API で値を作らない。比較に使う値は `queria/jgrants` の `subsidy.conditions` が列にしている。解釈を変えるときはデータセット (queria-io/dataset-jgrants) の列を変える
+- データセットは data.queria.io から名前で fdl-js で読む (R2 のバインディングでは読まない)。法人の属性はプロファイル API を service binding (Internal) で呼ぶ
+- 応答の形を変えたら `src/openapi.ts` も同じ PR で直す
+- `src/keys.ts` は geocoder・places-search・company-resolver・profile と同じファイル
+- `pnpm test`・`pnpm typecheck`・`pnpm check` を通してから PR を出す
+- `main` への直接コミットはしない。PR にして出し、マージは人間が行う。コミットメッセージは Conventional Commits
+
+```bash
+pnpm install
+pnpm test && pnpm typecheck && pnpm check
+uv run --with duckdb python test/make-fixture.py   # テストのデータを作り直す
+```
