@@ -1,7 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 
-// test/make-fixture.py が書いた 11 の募集回 (r01〜r11)
+// test/make-fixture.py が書いた 12 の募集回 (r01〜r12)
 import files from "virtual:fixture";
 
 beforeAll(async () => {
@@ -51,6 +51,11 @@ describe("所在地・業種・従業員数で絞る", () => {
     expect(r04?.conditions.area).toBe("unknown");
   });
 
+  it("市区町村の補助金は市区町村名で比較する", async () => {
+    expect(ids((await get("prefecture_code=24&city=鈴鹿市")).body)).toContain("r12");
+    expect(ids((await get("prefecture_code=24&city=津市")).body)).not.toContain("r12");
+  });
+
   it("政令市の補助金は区の法人にも当てはまる", async () => {
     const { body } = await get("prefecture_code=14&city=横浜市鶴見区");
     expect(ids(body)).toContain("r10");
@@ -75,7 +80,7 @@ describe("所在地・業種・従業員数で絞る", () => {
   it("limit で件数を切り、total は切る前の数", async () => {
     const { body } = await get("limit=2");
     expect(body.results).toHaveLength(2);
-    expect(body.total).toBe(9);
+    expect(body.total).toBe(10);
   });
 });
 

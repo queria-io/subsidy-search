@@ -1,6 +1,6 @@
 """テストのデータ (test/fixture/) を作る。
 
-jgrants の subsidy.conditions・subsidy.rounds・subsidy.subsidies と同じ列を持つ、手で書いた数行の Parquet と、
+jgrants の subsidy.conditions (市区町村名は空白と都道府県名を除いた形)・subsidy.rounds・subsidy.subsidies と同じ列を持つ、手で書いた数行の Parquet と、
 目録 (jgrants.json、src/source.ts が読む形) を書く。受付期間は、試験を流す日によらず受付中・受付終了・受付開始前が
 決まるように、遠い過去と遠い未来にしてある。
 
@@ -25,7 +25,7 @@ ROUNDS = [
     ("r01", "全国・全業種", ALL_PREFECTURES, None, ALL_INDUSTRIES, None, None, OPEN, ["設備整備・IT導入をしたい"]),
     ("r02", "茨城県・製造業・300名以下", ["08"], None, ["E"], 300, None, OPEN, ["販路拡大・海外展開をしたい"]),
     ("r03", "東京都", ["13"], None, ALL_INDUSTRIES, None, None, OPEN, []),
-    ("r04", "つくば市", ["08"], "茨城県つくば市", ALL_INDUSTRIES, None, None, OPEN, []),
+    ("r04", "つくば市", ["08"], "つくば市", ALL_INDUSTRIES, None, None, OPEN, []),
     ("r05", "水戸市", ["08"], "水戸市", ALL_INDUSTRIES, None, None, OPEN, []),
     ("r06", "全国・農業", ALL_PREFECTURES, None, ["A"], None, None, OPEN, []),
     ("r07", "全国・受付終了", ALL_PREFECTURES, None, ALL_INDUSTRIES, None, None, CLOSED, []),
@@ -33,6 +33,7 @@ ROUNDS = [
     ("r09", "茨城県・901名以上", ["08"], None, ALL_INDUSTRIES, None, 901, OPEN, []),
     ("r10", "横浜市", ["14"], "横浜市", ALL_INDUSTRIES, None, None, OPEN, []),
     ("r11", "対象地域と業種なし", [], None, None, None, None, OPEN, []),
+    ("r12", "鈴鹿市", ["24"], "鈴鹿市", ALL_INDUSTRIES, None, None, OPEN, []),
 ]
 
 if OUT.exists():

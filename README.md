@@ -17,7 +17,7 @@ curl -H "Authorization: Bearer $QUERIA_API_KEY" "https://subsidy-search.queria.i
 | --- | --- |
 | `corporate_number` | 法人番号。所在地と従業員数を引く。ほかの引数を渡したときはそちらを優先する |
 | `prefecture_code` | 都道府県コード（2 桁） |
-| `city` | 市区町村名（つくば市、横浜市鶴見区 など）。市区町村の補助金の判定に使う |
+| `city` | 市区町村名。都道府県名を含めない（つくば市、横浜市鶴見区 など）。市区町村の補助金の判定に使う |
 | `industry` | 日本標準産業分類の大分類コード（A〜T、製造業は E） |
 | `employees` | 従業員数 |
 | `purpose` | 利用目的（Jグランツの区分の名前） |

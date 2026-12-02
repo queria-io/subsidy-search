@@ -1,7 +1,7 @@
 // 補助金の検索 API (subsidy-search.queria.io)。法人番号か、所在地・業種・従業員数から、対象になりうる補助金の募集回を返す。
 // 補助金の条件は jgrants の subsidy.conditions、法人の属性はプロファイル API から引く。/v1/* は API キーを照合してから処理する
 import { sourceOf } from "./attribution";
-import { type Applicant, type Company, findCompany, isCorporateNumber } from "./company";
+import { type Applicant, type Company, findCompany } from "./company";
 import { checkKey, type KeyService } from "./keys";
 import { DOCS_HTML, openapi } from "./openapi";
 import type { ReadLog } from "./parquet";
@@ -80,7 +80,7 @@ type Params = {
 const isStatus = (s: string): s is Status => (STATUSES as readonly string[]).includes(s);
 
 const parse = (params: URLSearchParams): Parsed<Params> => {
-  const status = params.get("status") ?? "open";
+  const status = params.get("status") || "open";
   if (!isStatus(status)) return invalid("status は open・upcoming・all のどれかにしてください");
   const corporateNumber = optional(
     params,
