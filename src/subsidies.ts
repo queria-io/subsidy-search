@@ -128,21 +128,17 @@ export const loadRounds = (index: Index, log: ReadLog): Promise<Round[]> => {
   return found;
 };
 
-/** 「福岡県宗像市」の都道府県名を除いて「宗像市」にする */
-const withoutPrefecture = (name: string) => name.replace(/^.{2,3}?[都道府県](?=.)/, "");
-
 /**
  * 対象地域。都道府県が配列に無ければ不一致。市区町村の補助金 (タイトルの【】に市区町村名がある) は市区町村名も比較する。
- * 政令市の補助金は区の法人にも当てはまるので、法人の市区町村名がその名前で始まれば一致にする (「横浜市」と「横浜市鶴見区」)
+ * 政令市の補助金は区の法人にも当てはまるので、法人の市区町村名がその名前で始まれば一致にする (「横浜市」と「横浜市鶴見区」)。
+ * 補助金の市区町村名は、データセットが空白と先頭の都道府県名を除いている
  */
 export const judgeArea = (round: Round, applicant: Applicant): Judgement => {
   if (applicant.prefecture_code === null || round.prefecture_codes.length === 0) return "unknown";
   if (!round.prefecture_codes.includes(applicant.prefecture_code)) return "mismatch";
   if (round.municipality_name === null) return "match";
   if (applicant.city_name === null) return "unknown";
-  return applicant.city_name.startsWith(withoutPrefecture(round.municipality_name))
-    ? "match"
-    : "mismatch";
+  return applicant.city_name.startsWith(round.municipality_name) ? "match" : "mismatch";
 };
 
 export const judgeIndustry = (round: Round, applicant: Applicant): Judgement => {
