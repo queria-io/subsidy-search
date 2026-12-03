@@ -11,9 +11,9 @@ import { loadRounds, search, type Status } from "./subsidies";
 export type Env = DataEnv & {
   /** jgrants の FDL のリポジトリ (「…/」) か目録 (「….json」)。src/source.ts */
   JGRANTS_SOURCE: string;
-  /** プロファイル API (entrypoint は Internal)。法人番号から所在地と従業員数を引く */
-  PROFILE: Fetcher;
-  /** API キーの照合と回数の上限 (src/keys.ts)。無ければ照合しない (手元) */
+  /** プロファイル API (entrypoint は Internal)。法人番号から所在地と従業員数を引く。無ければ corporate_number を受けない (セルフホスト・手元) */
+  PROFILE?: Fetcher;
+  /** API キーの照合と回数の上限 (src/keys.ts)。無ければ照合しない (セルフホスト・手元) */
   KEYS?: KeyService;
 };
 
@@ -125,7 +125,15 @@ const subsidies = async (request: Request, env: Env, log: ReadLog): Promise<Resp
   const parsed = parse(new URL(request.url).searchParams);
   if (!parsed.ok) return error(400, "invalid_request", parsed.message);
   const p = parsed.value;
-  const company = p.corporateNumber ? await findCompany(env.PROFILE, p.corporateNumber) : null;
+  if (p.corporateNumber && !env.PROFILE) {
+    return error(
+      400,
+      "invalid_request",
+      "この API は法人番号を引けません。所在地・業種・従業員数を渡してください",
+    );
+  }
+  const company =
+    p.corporateNumber && env.PROFILE ? await findCompany(env.PROFILE, p.corporateNumber) : null;
   if (p.corporateNumber && company === null) {
     return error(404, "not_found", `法人番号 ${p.corporateNumber} の法人がありません`);
   }
