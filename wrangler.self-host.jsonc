@@ -1,0 +1,18 @@
+// セルフホストと手元の開発の設定。pnpm self-host で自分の Cloudflare アカウントにデプロイし、pnpm dev で手元で動かす。
+// 本番 (subsidy-search.queria.io) は wrangler.jsonc
+// データセットは data.queria.io を公開の URL から HTTP の Range で読む。上限は IP ごとに 1 分 300 回のファイルの読み。
+// secret の QUERIA_TOKEN に Queria の API トークンを入れると、トークンごとに 1 分 3,000 回になる。API キーの照合 (KEYS) は置かない
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "subsidy-search",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": true,
+  "vars": {
+    "DATA_URL": "https://data.queria.io/",
+    "JGRANTS_SOURCE": "datasets/queria/jgrants/",
+  },
+  // 法人番号 (corporate_number) は、同じアカウントにセルフホストした Queria のプロファイル API (Worker の名前は profile)
+  // に問い合わせる。使うときはコメントを外す。無ければ corporate_number を受けず 400 を返す (src/index.ts)
+  // "services": [{ "binding": "PROFILE", "service": "profile", "entrypoint": "Internal" }],
+}
