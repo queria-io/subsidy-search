@@ -1,8 +1,11 @@
 import { env, exports } from "cloudflare:workers";
+import { createExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 
 // test/make-fixture.py が書いた 12 の募集回 (r01〜r12)
 import files from "virtual:fixture";
+
+import worker from "../src/index";
 
 beforeAll(async () => {
   await Promise.all(
@@ -112,6 +115,17 @@ describe("法人番号", () => {
     const { status, body } = await get("corporate_number=9999999999999");
     expect(status).toBe(404);
     expect(body.error?.code).toBe("not_found");
+  });
+
+  it("プロファイル API が無いとき (セルフホスト) は法人番号を受けず 400", async () => {
+    const response = await worker.fetch(
+      new Request("https://subsidy-search.test/v1/subsidies?corporate_number=1234567890123"),
+      { ...env, PROFILE: undefined },
+      createExecutionContext(),
+    );
+    const body: Body = await response.json();
+    expect(response.status).toBe(400);
+    expect(body.error?.code).toBe("invalid_request");
   });
 });
 

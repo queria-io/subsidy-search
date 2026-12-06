@@ -17,7 +17,7 @@
 
 データセットは data.queria.io の `datasets/queria/jgrants/` を、data-gateway へのサービスバインディング (`GATEWAY`、entrypoint は `Internal`) で fdl-js で読みます。`refs/heads/main` が指すバージョンを読むので、毎日の Sync で新しいバージョンができるとデプロイなしで切り替わります。3 つのテーブルは合わせて数千行なので、バージョンごとに必要な列だけを丸ごと読み、isolate の中で覚えておきます。
 
-プロファイル API はサービスバインディング (`PROFILE`、entrypoint は `Internal`) で呼びます。API キーはこの Worker の入口で照合し、プロファイル API では照合しません。
+プロファイル API はサービスバインディング (`PROFILE`、entrypoint は `Internal`) で呼びます。API キーはこの Worker の入口で照合し、プロファイル API では照合しません。`PROFILE` が無いとき (セルフホスト・手元) は、`corporate_number` を渡すと 400 (`invalid_request`) を返します。
 
 ## 照合の規則
 

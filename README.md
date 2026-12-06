@@ -2,7 +2,7 @@
 
 法人番号か、所在地・業種・従業員数を渡すと、対象になりうる補助金の募集回を返す API です。補助金は Jグランツ（デジタル庁）に載っているもので、Queria の公開データセット `queria/jgrants` から読みます。
 
-このリポジトリは、Queria が運用する API（subsidy-search.queria.io）のソースです。
+このリポジトリは、Queria が運用する API（subsidy-search.queria.io）のソースです。自分の Cloudflare アカウントで同じ API を動かすこともできます（[セルフホスト](#セルフホスト)）。
 
 ## 使い方
 
@@ -31,6 +31,23 @@ curl -H "Authorization: Bearer $QUERIA_API_KEY" "https://subsidy-search.queria.i
 API キーは `key` のクエリか `Authorization: Bearer` で渡します。キーは [queria.io](https://queria.io/settings/developer-keys) でログインして発行します。ブラウザから呼ぶときは、呼び出し元の Origin をキーに登録します。呼び出しの回数の上限は、無料のキーが 1 分に 300 回・1 日 5 万回、Pro のキーが 1 分に 3,000 回です。キーなしでも IP アドレスごとに 1 分に 10 回・1 日 100 回まで試せます。無料のキーで結果を公開するときは、応答の `source.attribution` も表示してください。
 
 企業名から法人番号を引くには、法人名寄せ API (company-resolver.queria.io) を使います。照合の規則とデータの読み方は [DESIGN.md](DESIGN.md) にあります。仕様書は https://subsidy-search.queria.io/docs にあります。
+
+## セルフホスト
+
+自分の Cloudflare アカウントの Worker として、同じ API を動かせます。Node.js と pnpm を使います。
+
+```bash
+pnpm install
+npx wrangler login
+pnpm self-host
+```
+
+`https://subsidy-search.<アカウントのサブドメイン>.workers.dev` で API が動きます。設定は [`wrangler.self-host.jsonc`](wrangler.self-host.jsonc) にあります。
+
+- 補助金の募集回は Queria が公開しているデータセット（`https://data.queria.io/datasets/queria/jgrants/`）から HTTP の Range で読みます。データのコピーもバケットも要りません。Queria の毎日の更新にそのまま追従します
+- 法人番号（`corporate_number`）で引くには、同じアカウントに [Queria のプロファイル API](https://github.com/queria-io/profile) を `profile` の名前でセルフホストし、`wrangler.self-host.jsonc` の `services` のコメントを外してデプロイし直します。設定しないときは、`corporate_number` を渡すと 400 を返します。所在地・業種・従業員数を渡す呼び出しはそのまま使えます
+- data.queria.io の上限は IP アドレスごとに 1 分 300 回のデータファイルの読みです。足りないときは、Queria の API トークン（`qk_`）を secret の `QUERIA_TOKEN` に入れます（`npx wrangler secret put QUERIA_TOKEN -c wrangler.self-host.jsonc`）。上限がトークンごとに 1 分 3,000 回になります
+- API キーの照合と回数の上限は付けていません。外に公開するときは、Cloudflare の WAF のレート制限などで上限をかけます
 
 ## 開発
 
