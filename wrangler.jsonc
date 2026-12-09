@@ -23,9 +23,9 @@
     "JGRANTS_SOURCE": "datasets/queria/jgrants/",
   },
   "observability": { "enabled": true, "head_sampling_rate": 1 },
-  // stg (subsidy-search.stg.queria.io、Cloudflare Access の内側)。キーの照合は queria-api-keys-stg、法人の属性は queria-profile-stg。
+  // stg (subsidy-search.stg.queria.io)。キーの照合は queria-api-keys-stg、法人の属性は queria-profile-stg。
   // データは本番と同じ data.queria.io の公開データセットを読むだけ。
-  // named env はバインディングを継承しないので全部書き直す。workers.dev は Access を通らないので出さない
+  // named env はバインディングを継承しないので全部書き直す。workers.dev と preview URL は出さない（入口は stg のドメインだけ）
   "env": {
     "stg": {
       "name": "queria-subsidy-search-stg",
