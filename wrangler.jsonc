@@ -23,4 +23,23 @@
     "JGRANTS_SOURCE": "datasets/queria/jgrants/",
   },
   "observability": { "enabled": true, "head_sampling_rate": 1 },
+  // stg (subsidy-search-stg.queria.io、Cloudflare Access の内側)。キーの照合は queria-api-keys-stg、法人の属性は queria-profile-stg。
+  // データは本番と同じ data.queria.io の公開データセットを読むだけ。
+  // named env はバインディングを継承しないので全部書き直す。workers.dev は Access を通らないので出さない
+  "env": {
+    "stg": {
+      "name": "queria-subsidy-search-stg",
+      "workers_dev": false,
+      "routes": [{ "pattern": "subsidy-search-stg.queria.io", "custom_domain": true }],
+      "services": [
+        { "binding": "GATEWAY", "service": "queria-data-gateway", "entrypoint": "Internal" },
+        { "binding": "PROFILE", "service": "queria-profile-stg", "entrypoint": "Internal" },
+        { "binding": "KEYS", "service": "queria-api-keys-stg" },
+      ],
+      "vars": {
+        "DATA_URL": "https://data.queria.io/",
+        "JGRANTS_SOURCE": "datasets/queria/jgrants/",
+      },
+    },
+  },
 }
