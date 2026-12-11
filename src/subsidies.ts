@@ -8,7 +8,8 @@ import { filesOf, type Index } from "./source";
 
 export type Judgement = "match" | "mismatch" | "unknown";
 
-type ConditionRow = {
+/** 応答の条件の部分。市区町村名は municipality_name のまま返す */
+type Conditions = {
   round_id: string;
   subsidy_id: string;
   prefecture_codes: string[];
@@ -16,6 +17,11 @@ type ConditionRow = {
   industry_codes: string[] | null;
   employees_max: number | null;
   employees_min: number | null;
+};
+
+/** subsidy.conditions の 1 行。市区町村名の列は city_and_county (jgrants の公開名の変更から) */
+type ConditionRow = Omit<Conditions, "municipality_name"> & {
+  city_and_county: string | null;
 };
 
 type RoundRow = {
@@ -30,11 +36,12 @@ type SubsidyRow = {
   subsidy_rate: string | null;
   subsidy_max_limit: number | bigint | null;
   use_purposes: string[] | null;
-  portal_url: string;
+  /** Jグランツのページ。応答では portal_url として返す */
+  source_url: string;
 };
 
 /** 1 募集回。conditions に rounds の受付期間と subsidies の名前などを付けたもの */
-export type Round = ConditionRow & {
+export type Round = Conditions & {
   acceptance_start_at: string | null;
   acceptance_end_at: string | null;
   title: string;
@@ -65,7 +72,7 @@ const load = async (index: Index, log: ReadLog): Promise<Round[]> => {
         "round_id",
         "subsidy_id",
         "prefecture_codes",
-        "municipality_name",
+        "city_and_county",
         "industry_codes",
         "employees_max",
         "employees_min",
@@ -81,7 +88,7 @@ const load = async (index: Index, log: ReadLog): Promise<Round[]> => {
     readTable<SubsidyRow>(
       index,
       "subsidy.subsidies",
-      ["subsidy_id", "title", "subsidy_rate", "subsidy_max_limit", "use_purposes", "portal_url"],
+      ["subsidy_id", "title", "subsidy_rate", "subsidy_max_limit", "use_purposes", "source_url"],
       log,
     ),
   ]);
@@ -97,7 +104,7 @@ const load = async (index: Index, log: ReadLog): Promise<Round[]> => {
         round_id: c.round_id,
         subsidy_id: c.subsidy_id,
         prefecture_codes: c.prefecture_codes ?? [],
-        municipality_name: c.municipality_name ?? null,
+        municipality_name: c.city_and_county ?? null,
         industry_codes: c.industry_codes ?? null,
         employees_max: c.employees_max ?? null,
         employees_min: c.employees_min ?? null,
@@ -107,7 +114,7 @@ const load = async (index: Index, log: ReadLog): Promise<Round[]> => {
         subsidy_rate: s.subsidy_rate ?? null,
         subsidy_max_limit: s.subsidy_max_limit == null ? null : Number(s.subsidy_max_limit),
         use_purposes: s.use_purposes ?? [],
-        portal_url: s.portal_url,
+        portal_url: s.source_url,
       },
     ];
   });

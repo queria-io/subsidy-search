@@ -42,7 +42,7 @@ con = duckdb.connect()
 con.execute("SET TimeZone = 'UTC'")
 con.execute(
     """CREATE TABLE conditions (round_id VARCHAR, subsidy_id VARCHAR, is_national BOOLEAN,
-    prefecture_codes VARCHAR[], municipality_name VARCHAR, industry_codes VARCHAR[],
+    prefecture_codes VARCHAR[], city_and_county VARCHAR, industry_codes VARCHAR[],
     employees_max INTEGER, employees_min INTEGER)"""
 )
 con.execute(
@@ -51,7 +51,7 @@ con.execute(
 )
 con.execute(
     """CREATE TABLE subsidies (subsidy_id VARCHAR, title VARCHAR, subsidy_rate VARCHAR,
-    subsidy_max_limit BIGINT, use_purposes VARCHAR[], portal_url VARCHAR, detail_html VARCHAR)"""
+    subsidy_max_limit BIGINT, use_purposes VARCHAR[], source_url VARCHAR, detail_html VARCHAR)"""
 )
 for rid, title, prefs, muni, inds, emax, emin, (start, end), purposes in ROUNDS:
     sid = "s" + rid[1:]
