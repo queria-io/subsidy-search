@@ -18,7 +18,7 @@ type Body = {
   company: Record<string, unknown> | null;
   total: number;
   results: { round_id: string; title: string; conditions: Record<string, string> }[];
-  source: { dataset: string; version: string; attribution: string[] };
+  source: { dataset: string; version: string; attribution: string };
   error?: { code: string };
 };
 
@@ -36,7 +36,7 @@ describe("所在地・業種・従業員数で絞る", () => {
     // r03 東京都・r05 水戸市・r06 農業・r09 901名以上・r10 横浜市は不一致、r07・r08 は受付中でない
     expect(ids(body)).toEqual(["r01", "r02", "r04", "r11"]);
     expect(body.source).toMatchObject({ dataset: "queria/jgrants", version: "fixture" });
-    expect(body.source.attribution[0]).toContain("Jグランツ");
+    expect(body.source.attribution).toContain("Jグランツ");
   });
 
   it("条件ごとに一致か判定できないかを返す", async () => {
@@ -137,7 +137,7 @@ describe("入力の検査", () => {
     "employees=-1",
     "status=closed",
     "limit=0",
-    "limit=101",
+    "limit=21",
   ])("%s は 400", async (query) => {
     const { status, body } = await get(query);
     expect(status).toBe(400);

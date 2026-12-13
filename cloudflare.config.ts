@@ -13,7 +13,8 @@ const JGRANTS_SOURCE = bindings.text("datasets/queria/jgrants/");
 // データセットは data.queria.io を名前で、data-gateway へのサービスバインディングで読む。entrypoint の Internal は
 // Queria の API の Worker 用の入口で、トークンなしで公開データを読める。refs/heads/main が指すバージョンを読む (src/source.ts)
 const GATEWAY = bindings.worker({ worker: "queria-data-gateway", exportName: "Internal" });
-const observability = { enabled: true, headSamplingRate: 1 };
+// 呼び出しのログ (URL に検索の条件が入る) は残さない
+const observability = { enabled: true, headSamplingRate: 1, logs: { invocationLogs: false } };
 
 export default defineConfig(({ mode }) => {
   switch (mode) {
@@ -78,7 +79,7 @@ export default defineConfig(({ mode }) => {
             GATEWAY,
             // 法人番号から所在地と従業員数を引く。キーはこの Worker の入口で照合するので、プロファイル API では照合しない
             PROFILE: bindings.worker({ worker: "queria-profile", exportName: "Internal" }),
-            // API キーの照合と回数の上限 (src/keys.ts)。queria.io の queria-api-keys
+            // API キーの照合と回数の上限 (@queria-io/api-kit)。queria.io の queria-api-keys
             KEYS: bindings.worker({ worker: "queria-api-keys" }),
           },
         },

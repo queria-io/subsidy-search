@@ -22,13 +22,13 @@ curl -H "Authorization: Bearer $QUERIA_API_KEY" "https://subsidy-search.queria.i
 | `employees` | 従業員数 |
 | `purpose` | 利用目的（Jグランツの区分の名前） |
 | `status` | `open`（受付中、既定）・`upcoming`（受付開始前）・`all` |
-| `limit` | 返す件数（1〜100、既定 20） |
+| `limit` | 返す件数（1〜20、既定 10） |
 
 応答の `results` は受付終了の近い順の募集回です。各募集回の `conditions` に、対象地域・業種・従業員数のそれぞれが一致 (`match`) か判定できない (`unknown`) かを書きます。条件に合わない募集回は返しません。法人の値か補助金の条件が分からないときは `unknown` にして、結果に残します。
 
 結果は申請できることを保証しません。申請の前に、各募集回の `portal_url`（Jグランツのページ）で公募要領を確認してください。
 
-API キーは `key` のクエリか `Authorization: Bearer` で渡します。キーは [queria.io](https://queria.io/settings/developer-keys) でログインして発行します。ブラウザから呼ぶときは、呼び出し元の Origin をキーに登録します。呼び出しの回数の上限は、無料のキーが 1 分に 300 回・1 日 5 万回、Pro のキーが 1 分に 3,000 回です。キーなしでも IP アドレスごとに 1 分に 10 回・1 日 100 回まで試せます。無料のキーで結果を公開するときは、応答の `source.attribution` も表示してください。
+API キーは `Authorization: Bearer` で渡します。`key` のクエリで渡せるのは、Origin を登録したブラウザ用のキーだけです。キーは [queria.io](https://queria.io/settings/developer-keys) でログインして発行します。ブラウザから呼ぶときは、呼び出し元の Origin をキーに登録します。呼び出しの回数の上限は、無料のキーが 1 分に 300 回・1 日 5 万回、Pro のキーが 1 分に 3,000 回です。無料のキーで結果を公開するときは、応答の `source.attribution` も表示してください。
 
 企業名から法人番号を引くには、法人名寄せ API (company-resolver.queria.io) を使います。照合の規則とデータの読み方は [DESIGN.md](DESIGN.md) にあります。仕様書は https://subsidy-search.queria.io/docs にあります。
 
@@ -70,7 +70,7 @@ pnpm check       # oxlint + oxfmt --check
 
 Cloudflare の Workers Builds が、`production` ブランチへの push で本番（`queria-subsidy-search`、https://subsidy-search.queria.io）に、`main` への push で stg（`queria-subsidy-search-stg`、https://subsidy-search.stg.queria.io）にデプロイします。main に入った変更は、main → production の PR を「Create a merge commit」でマージすると本番に出ます。
 
-stg は誰でも呼べますが、キーなしの試用はなく、stg の Queria で発行した API キーが要ります。キーは stg の Queria で照合します。データは本番と同じ data.queria.io の公開データセットを読みます。手でデプロイするときは `pnpm run deploy`（本番）か `pnpm run deploy:stg`（stg）を実行します。
+stg は誰でも呼べますが、stg の Queria で発行した API キーが要ります。キーは stg の Queria で照合します。データは本番と同じ data.queria.io の公開データセットを読みます。手でデプロイするときは `pnpm run deploy`（本番）か `pnpm run deploy:stg`（stg）を実行します。
 
 ## ライセンス
 

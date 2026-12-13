@@ -1,6 +1,6 @@
 // データセットのファイルの置き場を引く。Worker が知るのはデータセットの名前 (data.queria.io の datasets/所有者/名前/) だけにする。
 //   - 「…/」: FDL のデータセット。refs/heads/main が指すバージョンの tables.json (テーブルごとのファイル一覧) を
-//     fdl-js で引く。毎日の Sync で main が進めば、デプロイなしで読む先が切り替わる。削除ファイルと列の改名も fdl-js が読む
+//     fdl で引く。毎日の Sync で main が進めば、デプロイなしで読む先が切り替わる。削除ファイルと列の改名も fdl が読む
 //   - 「….json」: 目録 ({ "version", "tables": { "subsidy.conditions": ["subsidy/conditions/a.parquet"] } })。パスは目録からの相対。テスト用
 import {
   type DataFile,
@@ -12,7 +12,7 @@ import {
   type Store,
   tableFiles,
   tableNames,
-} from "@queria-io/fdl-js";
+} from "@queria-io/fdl";
 
 /** プレフィックスの下を読む Store。本番は data.queria.io (httpStore)、テストは手元の R2 (r2Store) */
 export type StoreAt = (prefix: string) => Store;
@@ -29,8 +29,6 @@ export type DataEnv = {
   /** Queria の API トークン (任意、secret)。公開の URL から読むとき (セルフホスト) に名乗り、data.queria.io の上限をトークンごとにする */
   QUERIA_TOKEN?: string;
   DATA?: R2Bucket;
-  /** 応答のあとも裏の処理を続ける (ctx.waitUntil) */
-  waitUntil?: (p: Promise<unknown>) => void;
 };
 
 export const storeAt = ({
