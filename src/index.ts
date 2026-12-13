@@ -21,7 +21,7 @@ export type Env = DataEnv &
   ApiBindings & {
     /** jgrants の FDL のリポジトリ (「…/」) か目録 (「….json」)。src/source.ts */
     JGRANTS_SOURCE: string;
-    /** プロファイル API (entrypoint は Internal)。法人番号から所在地と従業員数を引く。無ければ corporate_number を受けない (セルフホスト・手元) */
+    /** プロファイル API (entrypoint は Internal)。法人番号から所在地と従業員数を引く。無ければ legal_entity_number を受けない (セルフホスト・手元) */
     PROFILE?: Fetcher;
   };
 
@@ -62,7 +62,7 @@ const integer = (
 const valueOf = <T>(p: Parsed<T>): T | null => (p.ok ? p.value : null);
 
 type Params = {
-  corporateNumber: string | null;
+  legalEntityNumber: string | null;
   prefectureCode: string | null;
   city: string | null;
   industry: string | null;
@@ -77,7 +77,12 @@ const isStatus = (s: string): s is Status => (STATUSES as readonly string[]).inc
 const parse = (params: URLSearchParams): Parsed<Params> => {
   const status = params.get("status") || "open";
   if (!isStatus(status)) return invalid("status must be open, upcoming or all");
-  const corporateNumber = optional(params, "corporate_number", /^\d{13}$/, "must be 13 digits");
+  const legalEntityNumber = optional(
+    params,
+    "legal_entity_number",
+    /^\d{13}$/,
+    "must be 13 digits",
+  );
   const prefectureCode = optional(
     params,
     "prefecture_code",
@@ -87,11 +92,11 @@ const parse = (params: URLSearchParams): Parsed<Params> => {
   const industry = optional(params, "industry", /^[A-T]$/, "must be one letter from A to T");
   const employees = integer(params, "employees", 0, 10_000_000);
   const limit = integer(params, "limit", 1, MAX_LIMIT);
-  for (const p of [corporateNumber, prefectureCode, industry, employees, limit]) {
+  for (const p of [legalEntityNumber, prefectureCode, industry, employees, limit]) {
     if (!p.ok) return p;
   }
   return ok({
-    corporateNumber: valueOf(corporateNumber),
+    legalEntityNumber: valueOf(legalEntityNumber),
     prefectureCode: valueOf(prefectureCode),
     city: params.get("city") || null,
     industry: valueOf(industry),
@@ -117,16 +122,16 @@ app.get("/v1/subsidies", async (c) => {
   const parsed = parse(new URL(c.req.url).searchParams);
   if (!parsed.ok) return fail("invalid_request", parsed.message);
   const p = parsed.value;
-  if (p.corporateNumber && !env.PROFILE) {
+  if (p.legalEntityNumber && !env.PROFILE) {
     return fail(
       "invalid_request",
       "This API cannot look up corporate numbers. Pass the location, industry and employees",
     );
   }
   const company =
-    p.corporateNumber && env.PROFILE ? await findCompany(env.PROFILE, p.corporateNumber) : null;
-  if (p.corporateNumber && company === null) {
-    return fail("not_found", `No company has the corporate number ${p.corporateNumber}`);
+    p.legalEntityNumber && env.PROFILE ? await findCompany(env.PROFILE, p.legalEntityNumber) : null;
+  if (p.legalEntityNumber && company === null) {
+    return fail("not_found", `No company has the corporate number ${p.legalEntityNumber}`);
   }
   const applicant = applicantOf(p, company);
   const log: ReadLog = { reads: 0, bytes: 0 };

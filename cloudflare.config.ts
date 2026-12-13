@@ -53,8 +53,8 @@ export default defineConfig(({ mode }) => {
           env: {
             DATA_URL,
             JGRANTS_SOURCE,
-            // 法人番号 (corporate_number) は、同じアカウントにセルフホストした Queria のプロファイル API (Worker の名前は profile)
-            // に問い合わせる。使うときはコメントを外す。無ければ corporate_number を受けず 400 を返す (src/index.ts)
+            // 法人番号 (legal_entity_number) は、同じアカウントにセルフホストした Queria のプロファイル API (Worker の名前は profile)
+            // に問い合わせる。使うときはコメントを外す。無ければ legal_entity_number を受けず 400 を返す (src/index.ts)
             // PROFILE: bindings.worker({ worker: "profile", exportName: "Internal" }),
           },
         },

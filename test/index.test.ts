@@ -89,7 +89,7 @@ describe("所在地・業種・従業員数で絞る", () => {
 
 describe("法人番号", () => {
   it("所在地と従業員数をプロファイル API から引く", async () => {
-    const { status, body } = await get("corporate_number=1234567890123&industry=E");
+    const { status, body } = await get("legal_entity_number=1234567890123&industry=E");
     expect(status).toBe(200);
     expect(body.company).toMatchObject({
       name: "テスト株式会社",
@@ -106,20 +106,20 @@ describe("法人番号", () => {
   });
 
   it("引数で渡した値を優先する", async () => {
-    const { body } = await get("corporate_number=1234567890123&employees=1000");
+    const { body } = await get("legal_entity_number=1234567890123&employees=1000");
     expect(body.applicant.employees).toBe(1000);
     expect(ids(body)).toContain("r09");
   });
 
   it("無い法人は 404", async () => {
-    const { status, body } = await get("corporate_number=9999999999999");
+    const { status, body } = await get("legal_entity_number=9999999999999");
     expect(status).toBe(404);
     expect(body.error?.code).toBe("not_found");
   });
 
   it("プロファイル API が無いとき (セルフホスト) は法人番号を受けず 400", async () => {
     const response = await worker.fetch(
-      new Request("https://subsidies.test/v1/subsidies?corporate_number=1234567890123"),
+      new Request("https://subsidies.test/v1/subsidies?legal_entity_number=1234567890123"),
       { ...env, PROFILE: undefined },
       createExecutionContext(),
     );
@@ -131,7 +131,7 @@ describe("法人番号", () => {
 
 describe("入力の検査", () => {
   it.each([
-    "corporate_number=123",
+    "legal_entity_number=123",
     "prefecture_code=48",
     "industry=Z",
     "employees=-1",

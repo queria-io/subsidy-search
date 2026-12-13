@@ -55,7 +55,7 @@ export const openapi = {
         summary: "対象になりうる補助金",
         parameters: [
           query(
-            "corporate_number",
+            "legal_entity_number",
             "法人番号 (13 桁)。所在地と従業員数を法人番号のデータから引く。ほかの引数を渡したときは、そちらを優先する",
             { type: "string", pattern: "^\\d{13}$" },
           ),
@@ -114,7 +114,7 @@ export const openapi = {
         }),
         company: {
           ...object({
-            corporate_number: { type: "string" },
+            legal_entity_number: { type: "string" },
             name: { type: "string" },
             prefecture_code: nullable("string"),
             city_name: nullable("string"),
@@ -126,7 +126,7 @@ export const openapi = {
             source: ref("Source"),
           }),
           type: ["object", "null"],
-          description: "corporate_number で引いた法人。渡さなければ null",
+          description: "legal_entity_number で引いた法人。渡さなければ null",
         },
         total: { type: "integer", description: "条件に合う募集回の数 (limit で切る前)" },
         results: {
