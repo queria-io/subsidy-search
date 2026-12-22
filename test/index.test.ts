@@ -23,7 +23,7 @@ type Body = {
 };
 
 const get = async (query: string) => {
-  const response = await exports.default.fetch(`https://subsidy-search.test/v1/subsidies?${query}`);
+  const response = await exports.default.fetch(`https://subsidies.test/v1/subsidies?${query}`);
   return { status: response.status, body: (await response.json()) as Body };
 };
 
@@ -119,7 +119,7 @@ describe("法人番号", () => {
 
   it("プロファイル API が無いとき (セルフホスト) は法人番号を受けず 400", async () => {
     const response = await worker.fetch(
-      new Request("https://subsidy-search.test/v1/subsidies?corporate_number=1234567890123"),
+      new Request("https://subsidies.test/v1/subsidies?corporate_number=1234567890123"),
       { ...env, PROFILE: undefined },
       createExecutionContext(),
     );

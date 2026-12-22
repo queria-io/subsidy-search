@@ -48,7 +48,7 @@ export const openapi = {
     description:
       "法人番号か、所在地・業種・従業員数を渡すと、対象になりうる補助金の募集回を返します。データは Jグランツ（デジタル庁）に載っている補助金です。条件ごとに一致 (match) か判定できない (unknown) かを返し、条件に合わない補助金は返しません。法人番号を渡すと、所在地と従業員数を法人番号のデータから引きます。業種は法人番号から引けないので industry で渡してください。結果は申請できることを保証しません。申請の前に portal_url のページで公募要領を確認してください。API キーを Authorization: Bearer で渡してください (key のクエリは Origin を登録したブラウザ用のキーだけ)。キーは queria.io の設定 (https://queria.io/settings/developer-keys) でログインして発行します。無料のキーで結果を公開するときは source.attribution を一緒に表示してください。",
   },
-  servers: [{ url: "https://subsidy-search.queria.io" }],
+  servers: [{ url: "https://subsidies.queria.io" }],
   paths: {
     "/v1/subsidies": {
       get: {

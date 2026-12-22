@@ -1,6 +1,6 @@
 // 補助金の検索 API の Worker。--mode で出し先を選ぶ
-// - 指定なし (cf deploy・cf build は production、vitest は test): 本番 (subsidy-search.queria.io)
-// - stg: stg (subsidy-search.stg.queria.io)。pnpm run deploy:stg
+// - 指定なし (cf deploy・cf build は production、vitest は test): 本番 (subsidies.queria.io)
+// - stg: stg (subsidies.stg.queria.io)。pnpm run deploy:stg
 // - development: 手元の開発 (pnpm dev)。セルフホストと同じ設定。cf dev は Wrangler でビルドするとき mode を指定しないと本番の設定を読むので、pnpm dev が --mode development を渡す
 // - self-host: 自分の Cloudflare アカウントへのデプロイ (pnpm self-host)
 import { bindings, defineConfig } from "cf/config";
@@ -24,13 +24,13 @@ export default defineConfig(({ mode }) => {
       return {
         accountId,
         worker: {
-          name: "queria-subsidy-search-stg",
+          name: "queria-subsidies-stg",
           compatibilityDate,
           entrypoint,
           workersDev: false,
           previewUrls: false,
           observability,
-          domains: ["subsidy-search.stg.queria.io"],
+          domains: ["subsidies.stg.queria.io"],
           env: {
             DATA_URL,
             JGRANTS_SOURCE,
@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
     case "self-host":
       return {
         worker: {
-          name: "subsidy-search",
+          name: "subsidies",
           compatibilityDate,
           entrypoint,
           workersDev: true,
@@ -65,14 +65,14 @@ export default defineConfig(({ mode }) => {
       return {
         accountId,
         worker: {
-          name: "queria-subsidy-search",
+          name: "queria-subsidies",
           compatibilityDate,
           entrypoint,
-          // subsidy-search.queria.io で出す。workers.dev は計測用に残す
+          // subsidies.queria.io で出す。workers.dev は計測用に残す
           workersDev: true,
           previewUrls: false,
           observability,
-          domains: ["subsidy-search.queria.io"],
+          domains: ["subsidies.queria.io"],
           env: {
             DATA_URL,
             JGRANTS_SOURCE,

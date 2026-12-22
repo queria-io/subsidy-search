@@ -1,4 +1,4 @@
-// 補助金の検索 API (subsidy-search.queria.io)。法人番号か、所在地・業種・従業員数から、対象になりうる補助金の募集回を返す。
+// 補助金の検索 API (subsidies.queria.io)。法人番号か、所在地・業種・従業員数から、対象になりうる補助金の募集回を返す。
 // 補助金の条件は jgrants の subsidy.conditions、法人の属性はプロファイル API から引く。
 // エラーの形・CORS・API キーの照合 (/v1/*) は共通 (@queria-io/api-kit)
 import {
@@ -110,7 +110,7 @@ const applicantOf = (p: Params, company: Company | null): Applicant => ({
   employees: p.employees ?? company?.employees ?? null,
 });
 
-const app = apiApp<{ Bindings: Env }>("subsidy-search");
+const app = apiApp<{ Bindings: Env }>("subsidies");
 
 app.get("/v1/subsidies", async (c) => {
   const env = c.env;
