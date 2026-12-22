@@ -1,38 +1,27 @@
-// 補助金の検索 API (subsidy-search.queria.io)。法人番号か、所在地・業種・従業員数から、対象になりうる補助金の募集回を返す。
-// 補助金の条件は jgrants の subsidy.conditions、法人の属性はプロファイル API から引く。/v1/* は API キーを照合してから処理する
+// 補助金の検索 API (subsidies.queria.io)。法人番号か、所在地・業種・従業員数から、対象になりうる補助金の募集回を返す。
+// 補助金の条件は jgrants の subsidy.conditions、法人の属性はプロファイル API から引く。
+// エラーの形・CORS・API キーの照合 (/v1/*) は src/api/app.ts
+import { type ApiBindings, apiApp, fail, waitUntilOf } from "./api/app";
+import { ApiError, errorResponse } from "./api/errors";
+
 import { sourceOf } from "./attribution";
 import { type Applicant, type Company, findCompany } from "./company";
-import { checkKey, type KeyService } from "./keys";
 import { DOCS_HTML, openapi } from "./openapi";
 import type { ReadLog } from "./parquet";
 import { type DataEnv, loadIndex, storeAt } from "./source";
 import { loadRounds, search, type Status } from "./subsidies";
 
-export type Env = DataEnv & {
-  /** jgrants の FDL のリポジトリ (「…/」) か目録 (「….json」)。src/source.ts */
-  JGRANTS_SOURCE: string;
-  /** プロファイル API (entrypoint は Internal)。法人番号から所在地と従業員数を引く。無ければ corporate_number を受けない (セルフホスト・手元) */
-  PROFILE?: Fetcher;
-  /** API キーの照合と回数の上限 (src/keys.ts)。無ければ照合しない (セルフホスト・手元) */
-  KEYS?: KeyService;
-};
+export type Env = DataEnv &
+  ApiBindings & {
+    /** jgrants の FDL のリポジトリ (「…/」) か目録 (「….json」)。src/source.ts */
+    JGRANTS_SOURCE: string;
+    /** プロファイル API (entrypoint は Internal)。法人番号から所在地と従業員数を引く。無ければ legal_entity_number を受けない (セルフホスト・手元) */
+    PROFILE?: Fetcher;
+  };
 
-const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 100;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 20;
 const STATUSES: readonly Status[] = ["open", "upcoming", "all"];
-
-const HEADERS = {
-  "content-type": "application/json; charset=utf-8",
-  "access-control-allow-origin": "*",
-  "access-control-allow-headers": "Authorization, Content-Type",
-};
-const DOCS_CACHE = { "cache-control": "public, max-age=3600" };
-
-const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...headers } });
-
-const error = (status: number, code: string, message: string) =>
-  json({ error: { code, message } }, status);
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -47,7 +36,7 @@ const optional = (
 ): Parsed<string | null> => {
   const value = params.get(name);
   if (value === null || value === "") return ok(null);
-  return pattern.test(value) ? ok(value) : invalid(`${name} は${message}`);
+  return pattern.test(value) ? ok(value) : invalid(`${name} ${message}`);
 };
 
 const integer = (
@@ -58,16 +47,16 @@ const integer = (
 ): Parsed<number | null> => {
   const value = params.get(name);
   if (value === null || value === "") return ok(null);
-  if (!/^\d+$/.test(value)) return invalid(`${name} は 0 以上の整数にしてください`);
+  if (!/^\d+$/.test(value)) return invalid(`${name} must be an integer of 0 or more`);
   const n = Number(value);
-  return n < min || n > max ? invalid(`${name} は ${min} から ${max} にしてください`) : ok(n);
+  return n < min || n > max ? invalid(`${name} must be from ${min} to ${max}`) : ok(n);
 };
 
 /** 検査を通った値。parse の中で、エラーを先に返したあとに使う */
 const valueOf = <T>(p: Parsed<T>): T | null => (p.ok ? p.value : null);
 
 type Params = {
-  corporateNumber: string | null;
+  legalEntityNumber: string | null;
   prefectureCode: string | null;
   city: string | null;
   industry: string | null;
@@ -81,27 +70,27 @@ const isStatus = (s: string): s is Status => (STATUSES as readonly string[]).inc
 
 const parse = (params: URLSearchParams): Parsed<Params> => {
   const status = params.get("status") || "open";
-  if (!isStatus(status)) return invalid("status は open・upcoming・all のどれかにしてください");
-  const corporateNumber = optional(
+  if (!isStatus(status)) return invalid("status must be open, upcoming or all");
+  const legalEntityNumber = optional(
     params,
-    "corporate_number",
+    "legal_entity_number",
     /^\d{13}$/,
-    "13 桁の数字にしてください",
+    "must be 13 digits",
   );
   const prefectureCode = optional(
     params,
     "prefecture_code",
     /^(0[1-9]|[1-3]\d|4[0-7])$/,
-    "01 から 47 の 2 桁にしてください",
+    "must be two digits from 01 to 47",
   );
-  const industry = optional(params, "industry", /^[A-T]$/, "A から T の 1 文字にしてください");
+  const industry = optional(params, "industry", /^[A-T]$/, "must be one letter from A to T");
   const employees = integer(params, "employees", 0, 10_000_000);
   const limit = integer(params, "limit", 1, MAX_LIMIT);
-  for (const p of [corporateNumber, prefectureCode, industry, employees, limit]) {
+  for (const p of [legalEntityNumber, prefectureCode, industry, employees, limit]) {
     if (!p.ok) return p;
   }
   return ok({
-    corporateNumber: valueOf(corporateNumber),
+    legalEntityNumber: valueOf(legalEntityNumber),
     prefectureCode: valueOf(prefectureCode),
     city: params.get("city") || null,
     industry: valueOf(industry),
@@ -120,32 +109,37 @@ const applicantOf = (p: Params, company: Company | null): Applicant => ({
   employees: p.employees ?? company?.employees ?? null,
 });
 
-const subsidies = async (request: Request, env: Env, log: ReadLog): Promise<Response> => {
-  if (request.method !== "GET") return error(405, "method_not_allowed", "GET で呼んでください");
-  const parsed = parse(new URL(request.url).searchParams);
-  if (!parsed.ok) return error(400, "invalid_request", parsed.message);
+const app = apiApp<{ Bindings: Env }>("subsidies");
+
+app.get("/v1/subsidies", async (c) => {
+  const env = c.env;
+  const parsed = parse(new URL(c.req.url).searchParams);
+  if (!parsed.ok) return fail("invalid_request", parsed.message);
   const p = parsed.value;
-  if (p.corporateNumber && !env.PROFILE) {
-    return error(
-      400,
+  if (p.legalEntityNumber && !env.PROFILE) {
+    return fail(
       "invalid_request",
-      "この API は法人番号を引けません。所在地・業種・従業員数を渡してください",
+      "This API cannot look up corporate numbers. Pass the location, industry and employees",
     );
   }
   const company =
-    p.corporateNumber && env.PROFILE ? await findCompany(env.PROFILE, p.corporateNumber) : null;
-  if (p.corporateNumber && company === null) {
-    return error(404, "not_found", `法人番号 ${p.corporateNumber} の法人がありません`);
+    p.legalEntityNumber && env.PROFILE ? await findCompany(env.PROFILE, p.legalEntityNumber) : null;
+  if (p.legalEntityNumber && company === null) {
+    return fail("not_found", `No company has the corporate number ${p.legalEntityNumber}`);
   }
   const applicant = applicantOf(p, company);
-  const index = await loadIndex(storeAt(env), env.JGRANTS_SOURCE, env.waitUntil);
+  const log: ReadLog = { reads: 0, bytes: 0 };
+  const started = Date.now();
+  const index = await loadIndex(storeAt(env), env.JGRANTS_SOURCE, waitUntilOf(c));
   const matches = search(await loadRounds(index, log), {
     applicant,
     status: p.status,
     purpose: p.purpose,
     now: new Date(),
   });
-  return json({
+  // 読んだ量と時間だけを残す (問い合わせの中身は残さない)
+  console.log(JSON.stringify({ path: "/v1/subsidies", ms: Date.now() - started, ...log }));
+  return c.json({
     applicant,
     company,
     total: matches.length,
@@ -164,50 +158,15 @@ const subsidies = async (request: Request, env: Env, log: ReadLog): Promise<Resp
     })),
     source: sourceOf(index.version),
   });
-};
+});
 
-const route = async (request: Request, env: Env, log: ReadLog): Promise<Response> => {
-  const { pathname } = new URL(request.url);
-  if (pathname === "/openapi.json") return json(openapi, 200, DOCS_CACHE);
-  if (pathname === "/docs") {
-    return new Response(DOCS_HTML, {
-      headers: { "content-type": "text/html; charset=utf-8", ...DOCS_CACHE },
-    });
-  }
-  if (pathname === "/") return Response.redirect(new URL("/docs", request.url).toString(), 302);
-  if (pathname === "/v1/subsidies") return subsidies(request, env, log);
-  return error(404, "not_found", "そのパスはありません");
-};
+app.all("/v1/subsidies", () =>
+  errorResponse(new ApiError("method_not_allowed", "Use GET", 405, { Allow: "GET" })),
+);
 
-export default {
-  async fetch(request, rawEnv, ctx): Promise<Response> {
-    const env = { ...rawEnv, waitUntil: (p: Promise<unknown>) => ctx.waitUntil(p) };
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
-    const log: ReadLog = { reads: 0, bytes: 0 };
-    const started = Date.now();
-    try {
-      // API キーと Origin を照合し、回数の上限を数える。データを読む前に断る
-      const checked = new URL(request.url).pathname.startsWith("/v1/")
-        ? await checkKey(env.KEYS, "subsidy-search", request)
-        : null;
-      const response =
-        checked && !checked.ok
-          ? json({ error: { code: checked.code, message: checked.message } }, checked.status, {
-              "cache-control": "no-store",
-            })
-          : await route(request, env, log);
-      console.log(
-        JSON.stringify({
-          path: new URL(request.url).pathname,
-          status: response.status,
-          ms: Date.now() - started,
-          ...log,
-        }),
-      );
-      return response;
-    } catch (e) {
-      console.error(e);
-      return error(500, "internal", "サーバーで問題が起きました");
-    }
-  },
-} satisfies ExportedHandler<Env>;
+const DOCS_CACHE = { "Cache-Control": "public, max-age=3600" };
+app.get("/openapi.json", (c) => c.json(openapi, 200, DOCS_CACHE));
+app.get("/docs", (c) => c.html(DOCS_HTML, 200, DOCS_CACHE));
+app.get("/", (c) => c.redirect("/docs", 302));
+
+export default app;

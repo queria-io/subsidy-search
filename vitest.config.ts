@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { cloudflareTest } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig, type Plugin } from "vitest/config";
 
 const FIXTURE_DIR = join(import.meta.dirname, "test/fixture");
@@ -28,7 +28,7 @@ const fixture: Plugin = {
 const PROFILE = `import { WorkerEntrypoint } from "cloudflare:workers";
 const companies = {
   "1234567890123": {
-    company: { corporate_number: "1234567890123", name: "テスト株式会社", prefecture_code: "08", city_name: "つくば市" },
+    company: { legal_entity_number: "1234567890123", name: "テスト株式会社", prefecture_code: "08", city_name: "つくば市" },
     indicators: { employee_number: { value: 50 }, industry: { value: "製造業" } },
     source: { dataset: "queria/company_profile", version: "fixture", attribution: ["出典"] },
   },
@@ -48,7 +48,8 @@ export default defineConfig({
   plugins: [
     fixture,
     cloudflareTest({
-      wrangler: { configPath: "./wrangler.jsonc" },
+      // cloudflare.config.ts を mode test で読む (本番と同じ互換日付とバインディング)
+      config: true,
       // test/fixture/ (test/make-fixture.py) を R2 の fixture/ に置いて、目録から読む
       // 本番は data.queria.io を GATEWAY で読む。テストは DATA_URL を空にして R2 の DATA を読む
       miniflare: {

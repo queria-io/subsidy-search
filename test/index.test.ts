@@ -18,12 +18,12 @@ type Body = {
   company: Record<string, unknown> | null;
   total: number;
   results: { round_id: string; title: string; conditions: Record<string, string> }[];
-  source: { dataset: string; version: string; attribution: string[] };
+  source: { dataset: string; version: string; attribution: string };
   error?: { code: string };
 };
 
 const get = async (query: string) => {
-  const response = await exports.default.fetch(`https://subsidy-search.test/v1/subsidies?${query}`);
+  const response = await exports.default.fetch(`https://subsidies.test/v1/subsidies?${query}`);
   return { status: response.status, body: (await response.json()) as Body };
 };
 
@@ -36,7 +36,7 @@ describe("所在地・業種・従業員数で絞る", () => {
     // r03 東京都・r05 水戸市・r06 農業・r09 901名以上・r10 横浜市は不一致、r07・r08 は受付中でない
     expect(ids(body)).toEqual(["r01", "r02", "r04", "r11"]);
     expect(body.source).toMatchObject({ dataset: "queria/jgrants", version: "fixture" });
-    expect(body.source.attribution[0]).toContain("Jグランツ");
+    expect(body.source.attribution).toContain("Jグランツ");
   });
 
   it("条件ごとに一致か判定できないかを返す", async () => {
@@ -89,7 +89,7 @@ describe("所在地・業種・従業員数で絞る", () => {
 
 describe("法人番号", () => {
   it("所在地と従業員数をプロファイル API から引く", async () => {
-    const { status, body } = await get("corporate_number=1234567890123&industry=E");
+    const { status, body } = await get("legal_entity_number=1234567890123&industry=E");
     expect(status).toBe(200);
     expect(body.company).toMatchObject({
       name: "テスト株式会社",
@@ -106,20 +106,20 @@ describe("法人番号", () => {
   });
 
   it("引数で渡した値を優先する", async () => {
-    const { body } = await get("corporate_number=1234567890123&employees=1000");
+    const { body } = await get("legal_entity_number=1234567890123&employees=1000");
     expect(body.applicant.employees).toBe(1000);
     expect(ids(body)).toContain("r09");
   });
 
   it("無い法人は 404", async () => {
-    const { status, body } = await get("corporate_number=9999999999999");
+    const { status, body } = await get("legal_entity_number=9999999999999");
     expect(status).toBe(404);
     expect(body.error?.code).toBe("not_found");
   });
 
   it("プロファイル API が無いとき (セルフホスト) は法人番号を受けず 400", async () => {
     const response = await worker.fetch(
-      new Request("https://subsidy-search.test/v1/subsidies?corporate_number=1234567890123"),
+      new Request("https://subsidies.test/v1/subsidies?legal_entity_number=1234567890123"),
       { ...env, PROFILE: undefined },
       createExecutionContext(),
     );
@@ -131,13 +131,13 @@ describe("法人番号", () => {
 
 describe("入力の検査", () => {
   it.each([
-    "corporate_number=123",
+    "legal_entity_number=123",
     "prefecture_code=48",
     "industry=Z",
     "employees=-1",
     "status=closed",
     "limit=0",
-    "limit=101",
+    "limit=21",
   ])("%s は 400", async (query) => {
     const { status, body } = await get(query);
     expect(status).toBe(400);

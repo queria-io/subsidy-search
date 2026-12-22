@@ -1,5 +1,5 @@
-// data.queria.io の Parquet を Range で読む。DuckDB もカタログも使わない。読み方 (フッター・削除ファイル・列の改名) は fdl-js に任せる
-import { cacheApiFooterCache, type OpenOptions, openParquet, readRows } from "@queria-io/fdl-js";
+// data.queria.io の Parquet を Range で読む。DuckDB もカタログも使わない。読み方 (フッター・削除ファイル・列の改名) は fdl に任せる
+import { cacheApiFooterCache, type OpenOptions, openParquet, readRows } from "@queria-io/fdl";
 
 import type { FileRef, Index } from "./source";
 
