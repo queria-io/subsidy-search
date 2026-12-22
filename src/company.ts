@@ -14,7 +14,7 @@ export type Applicant = {
 
 /** 法人番号で引いた法人。属性のうち、プロファイル API から取ったもの */
 export type Company = {
-  corporate_number: string;
+  legal_entity_number: string;
   name: string;
   prefecture_code: string | null;
   city_name: string | null;
@@ -27,7 +27,7 @@ export type Company = {
 type Value = { value: unknown };
 type ProfileCompany = {
   company: {
-    corporate_number: string;
+    legal_entity_number: string;
     name: string;
     prefecture_code: string | null;
     city_name: string | null;
@@ -36,7 +36,7 @@ type ProfileCompany = {
   source: Source;
 };
 
-export const isCorporateNumber = (s: string) => /^\d{13}$/.test(s);
+export const isLegalEntityNumber = (s: string) => /^\d{13}$/.test(s);
 
 const numberOrNull = (v: unknown) => (typeof v === "number" ? v : null);
 const stringOrNull = (v: unknown) => (typeof v === "string" && v !== "" ? v : null);
@@ -44,14 +44,16 @@ const stringOrNull = (v: unknown) => (typeof v === "string" && v !== "" ? v : nu
 /** 法人が無ければ null。プロファイル API が 404 以外のエラーを返したら例外にする */
 export const findCompany = async (
   profile: Fetcher,
-  corporateNumber: string,
+  legalEntityNumber: string,
 ): Promise<Company | null> => {
-  const response = await profile.fetch(`https://profile.queria.io/v1/companies/${corporateNumber}`);
+  const response = await profile.fetch(
+    `https://profile.queria.io/v1/companies/${legalEntityNumber}`,
+  );
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`profile: ${response.status}`);
   const body = (await response.json()) as ProfileCompany;
   return {
-    corporate_number: body.company.corporate_number,
+    legal_entity_number: body.company.legal_entity_number,
     name: body.company.name,
     prefecture_code: body.company.prefecture_code,
     city_name: body.company.city_name,

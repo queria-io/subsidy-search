@@ -28,7 +28,7 @@ const fixture: Plugin = {
 const PROFILE = `import { WorkerEntrypoint } from "cloudflare:workers";
 const companies = {
   "1234567890123": {
-    company: { corporate_number: "1234567890123", name: "テスト株式会社", prefecture_code: "08", city_name: "つくば市" },
+    company: { legal_entity_number: "1234567890123", name: "テスト株式会社", prefecture_code: "08", city_name: "つくば市" },
     indicators: { employee_number: { value: 50 }, industry: { value: "製造業" } },
     source: { dataset: "queria/company_profile", version: "fixture", attribution: ["出典"] },
   },

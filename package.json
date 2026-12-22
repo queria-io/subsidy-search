@@ -1,5 +1,5 @@
 {
-  "name": "@queria/subsidy-search",
+  "name": "@queria/subsidies",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,8 +14,11 @@
     "fix": "oxlint --fix && oxfmt ."
   },
   "dependencies": {
-    "@queria-io/fdl-js": "^0.22.0",
-    "hyparquet": "^1.33.0"
+    "@hono/zod-openapi": "^1.6.3",
+    "@queria-io/fdl": "^0.32.0",
+    "hono": "^4.13.14",
+    "hyparquet": "^1.33.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.0.0",

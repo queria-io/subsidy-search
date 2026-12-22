@@ -37,11 +37,7 @@ const JUDGEMENT = {
 const SOURCE = object({
   dataset: { type: "string", description: "読んだデータセット (所有者/名前)" },
   version: { type: "string", description: "読んだデータセットのバージョン" },
-  attribution: {
-    type: "array",
-    items: { type: "string" },
-    description: "出典の表示。結果を公開するときは一緒に表示する",
-  },
+  attribution: { type: "string", description: "出典の表示。結果を公開するときは一緒に表示する" },
 });
 
 export const openapi = {
@@ -50,16 +46,16 @@ export const openapi = {
     title: "Queria Subsidy Search API",
     version: API_VERSION,
     description:
-      "法人番号か、所在地・業種・従業員数を渡すと、対象になりうる補助金の募集回を返します。データは Jグランツ（デジタル庁）に載っている補助金です。条件ごとに一致 (match) か判定できない (unknown) かを返し、条件に合わない補助金は返しません。法人番号を渡すと、所在地と従業員数を法人番号のデータから引きます。業種は法人番号から引けないので industry で渡してください。結果は申請できることを保証しません。申請の前に portal_url のページで公募要領を確認してください。API キーを key のクエリか Authorization: Bearer で渡してください。キーは queria.io の設定 (https://queria.io/settings/developer-keys) でログインして発行します。無料のキーで結果を公開するときは source.attribution を一緒に表示してください。",
+      "法人番号か、所在地・業種・従業員数を渡すと、対象になりうる補助金の募集回を返します。データは Jグランツ（デジタル庁）に載っている補助金です。条件ごとに一致 (match) か判定できない (unknown) かを返し、条件に合わない補助金は返しません。法人番号を渡すと、所在地と従業員数を法人番号のデータから引きます。業種は法人番号から引けないので industry で渡してください。結果は申請できることを保証しません。申請の前に portal_url のページで公募要領を確認してください。API キーを Authorization: Bearer で渡してください (key のクエリは Origin を登録したブラウザ用のキーだけ)。キーは queria.io の設定 (https://queria.io/settings/developer-keys) でログインして発行します。無料のキーで結果を公開するときは source.attribution を一緒に表示してください。",
   },
-  servers: [{ url: "https://subsidy-search.queria.io" }],
+  servers: [{ url: "https://subsidies.queria.io" }],
   paths: {
     "/v1/subsidies": {
       get: {
         summary: "対象になりうる補助金",
         parameters: [
           query(
-            "corporate_number",
+            "legal_entity_number",
             "法人番号 (13 桁)。所在地と従業員数を法人番号のデータから引く。ほかの引数を渡したときは、そちらを優先する",
             { type: "string", pattern: "^\\d{13}$" },
           ),
@@ -85,18 +81,18 @@ export const openapi = {
             "open: 受付中 (既定)、upcoming: 受付開始前、all: 受付が終わったものも含める",
             { type: "string", enum: ["open", "upcoming", "all"], default: "open" },
           ),
-          query("limit", "返す件数", { type: "integer", minimum: 1, maximum: 100, default: 20 }),
+          query("limit", "返す件数", { type: "integer", minimum: 1, maximum: 20, default: 10 }),
         ],
         responses: {
           200: json(ref("SubsidySearch"), "比較した法人の値と、受付終了の近い順の募集回"),
           400: error("入力が不正 (code: invalid_request)。どの項目が悪いかは message に書く"),
-          401: error("API キーが正しくない (code: invalid_key)"),
+          401: error("API キーが無いか正しくない (code: invalid_key)"),
           403: error(
             "キーが止められている (code: key_suspended) か、キーに登録していない Origin から呼んだ (code: origin_not_allowed)",
           ),
           404: error("法人番号の法人が無い (code: not_found)"),
           429: error(
-            "回数の上限を超えた (code: rate_limited)。無料のキーは 1 分に 300 回・1 日 5 万回、Pro のキーは 1 分に 3,000 回、キーなしは IP アドレスごとに 1 分に 10 回・1 日 100 回",
+            "回数の上限を超えた (code: rate_limited)。無料のキーは 1 分に 300 回・1 日 5 万回、Pro のキーは 1 分に 3,000 回",
           ),
           500: error("サーバーの問題 (code: internal)"),
         },
@@ -118,7 +114,7 @@ export const openapi = {
         }),
         company: {
           ...object({
-            corporate_number: { type: "string" },
+            legal_entity_number: { type: "string" },
             name: { type: "string" },
             prefecture_code: nullable("string"),
             city_name: nullable("string"),
@@ -130,7 +126,7 @@ export const openapi = {
             source: ref("Source"),
           }),
           type: ["object", "null"],
-          description: "corporate_number で引いた法人。渡さなければ null",
+          description: "legal_entity_number で引いた法人。渡さなければ null",
         },
         total: { type: "integer", description: "条件に合う募集回の数 (limit で切る前)" },
         results: {
