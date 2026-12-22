@@ -1,14 +1,8 @@
 // 補助金の検索 API (subsidies.queria.io)。法人番号か、所在地・業種・従業員数から、対象になりうる補助金の募集回を返す。
 // 補助金の条件は jgrants の subsidy.conditions、法人の属性はプロファイル API から引く。
-// エラーの形・CORS・API キーの照合 (/v1/*) は共通 (@queria-io/api-kit)
-import {
-  type ApiBindings,
-  ApiError,
-  apiApp,
-  errorResponse,
-  fail,
-  waitUntilOf,
-} from "@queria-io/api-kit";
+// エラーの形・CORS・API キーの照合 (/v1/*) は src/api/app.ts
+import { type ApiBindings, apiApp, fail, waitUntilOf } from "./api/app";
+import { ApiError, errorResponse } from "./api/errors";
 
 import { sourceOf } from "./attribution";
 import { type Applicant, type Company, findCompany } from "./company";

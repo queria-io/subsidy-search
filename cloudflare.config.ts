@@ -79,7 +79,7 @@ export default defineConfig(({ mode }) => {
             GATEWAY,
             // 法人番号から所在地と従業員数を引く。キーはこの Worker の入口で照合するので、プロファイル API では照合しない
             PROFILE: bindings.worker({ worker: "queria-profile", exportName: "Internal" }),
-            // API キーの照合と回数の上限 (@queria-io/api-kit)。queria.io の queria-api-keys
+            // API キーの照合と回数の上限 (src/api)。queria.io の queria-api-keys
             KEYS: bindings.worker({ worker: "queria-api-keys" }),
           },
         },
