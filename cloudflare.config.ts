@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
       return {
         accountId,
         worker: {
-          name: "queria-subsidies-stg",
+          name: "queria-subsidy-search-stg",
           compatibilityDate,
           entrypoint,
           workersDev: false,
@@ -62,7 +62,7 @@ export default defineConfig(({ mode }) => {
       return {
         accountId,
         worker: {
-          name: "queria-subsidies",
+          name: "queria-subsidy-search",
           compatibilityDate,
           entrypoint,
           // subsidies.queria.io で出す。workers.dev は計測用に残す

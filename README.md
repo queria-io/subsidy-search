@@ -62,7 +62,7 @@ pnpm check       # oxlint + oxfmt --check
 
 ## デプロイ
 
-Cloudflare の Workers Builds が、`production` ブランチへの push で本番（`queria-subsidies`、https://subsidies.queria.io）に、`main` への push で stg（`queria-subsidies-stg`、https://subsidies.stg.queria.io）にデプロイします。main に入った変更は、main → production の PR を「Create a merge commit」でマージすると本番に出ます。
+Cloudflare の Workers Builds が、`production` ブランチへの push で本番（`queria-subsidy-search`、https://subsidies.queria.io）に、`main` への push で stg（`queria-subsidy-search-stg`、https://subsidies.stg.queria.io）にデプロイします。main に入った変更は、main → production の PR を「Create a merge commit」でマージすると本番に出ます。
 
 stg は誰でも呼べますが、stg の Queria で発行した API キーが要ります。キーは stg の Queria で照合します。
 
