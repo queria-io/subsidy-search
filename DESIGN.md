@@ -15,7 +15,12 @@
 
 比較に使う値は `subsidy.conditions` がビルドで列にしています（地方は都道府県に展開、全国は 47 都道府県すべて、業種は日本標準産業分類の大分類コード、従業員数は「300名以下」から上限 300）。API は値を作らず、配列と数値を比較するだけです。条件の解釈を変えるときは、データセットの列を変えます。
 
-データセットは data.queria.io の `datasets/queria/jgrants/` を、data-gateway へのサービスバインディング (`GATEWAY`、entrypoint は `Internal`) で fdl-js で読みます。`refs/heads/main` が指すバージョンを読むので、毎日の Sync で新しいバージョンができるとデプロイなしで切り替わります。3 つのテーブルは合わせて数千行なので、バージョンごとに必要な列だけを丸ごと読み、isolate の中で覚えておきます。
+デプロイのときに `sdb build`（static-db-builder）が data.queria.io の `datasets/queria/jgrants/` から 3 つのテーブルを読み、募集回ごとに 1 行の索引を作ります（`sdb.config.ts`）。索引は Worker と一緒に静的アセットとしてデプロイし、`ASSETS` から読みます。
+
+- `current_rounds`: 索引を作った時点で受付が終わっていない募集回。全体の約 6%（5,344 件のうち 333 件）で、`status` が `open` と `upcoming` のときはこれだけを読みます。受付中かどうかは、問い合わせの時刻で判定します
+- `all_rounds`: すべての募集回。`status=all` のときに読みます
+
+読んだファイルは isolate の中で覚えます。データセットの更新は、デプロイし直すと取り込まれます。
 
 プロファイル API はサービスバインディング (`PROFILE`、entrypoint は `Internal`) で呼びます。API キーはこの Worker の入口で照合し、プロファイル API では照合しません。`PROFILE` が無いとき (セルフホスト・手元) は、`legal_entity_number` を渡すと 400 (`invalid_request`) を返します。
 

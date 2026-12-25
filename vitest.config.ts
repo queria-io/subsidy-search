@@ -1,28 +1,40 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { copyFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
-import { defineConfig, type Plugin } from "vitest/config";
+import { buildProject, type SourcePlugin } from "static-db-builder/build";
+import { parquet } from "static-db-builder/source/parquet";
+import { defineConfig } from "vitest/config";
+
+import config, { withRounds } from "./sdb.config";
 
 const FIXTURE_DIR = join(import.meta.dirname, "test/fixture");
-const MODULE_ID = "virtual:fixture";
+const OUT = mkdtempSync(join(tmpdir(), "subsidies-"));
 
-/** テストのデータ (test/fixture/ の Parquet と目録) を { 相対パス: ArrayBuffer } として import できるようにする */
-const fixture: Plugin = {
-  name: "fixture",
-  resolveId: (id) => (id === MODULE_ID ? `\0${MODULE_ID}` : null),
-  load(id) {
-    if (id !== `\0${MODULE_ID}`) return null;
-    const entries = readdirSync(FIXTURE_DIR, { recursive: true, encoding: "utf8" })
-      .filter((f) => f.endsWith(".parquet") || f.endsWith(".json"))
-      .map(
-        (f) =>
-          `${JSON.stringify(relative(FIXTURE_DIR, join(FIXTURE_DIR, f)))}: Uint8Array.from(atob("${readFileSync(join(FIXTURE_DIR, f)).toString("base64")}"), (c) => c.charCodeAt(0)).buffer`,
-      )
-      .join(",\n");
-    return `export default {${entries}};`;
+/** テストの表 (test/make-fixture.py)。バージョンは fixture */
+const fixture: SourcePlugin = {
+  async snapshot(context) {
+    const source = parquet(
+      {
+        conditions: join(FIXTURE_DIR, "conditions.parquet"),
+        rounds: join(FIXTURE_DIR, "rounds.parquet"),
+        subsidies: join(FIXTURE_DIR, "subsidies.parquet"),
+      },
+      { snapshotDir: join(OUT, "sources") },
+    );
+    return { ...(await source.snapshot(context)), version: "fixture" };
   },
 };
+
+// 本番と同じ設定と列の型で、テストの表から索引を作る。未記入のある列は、テストの表に未記入が無くても nullable になる
+copyFileSync(join(import.meta.dirname, "src/sdb.generated.ts"), join(OUT, "sdb.generated.ts"));
+await buildProject({
+  ...config,
+  source: withRounds(fixture),
+  host: { ...config.host, directory: join(OUT, "public/data") },
+  output: join(OUT, "sdb.generated.ts"),
+});
 
 /** テストのプロファイル API。test/make-fixture.py の法人だけを返す */
 const PROFILE = `import { WorkerEntrypoint } from "cloudflare:workers";
@@ -46,15 +58,11 @@ export default { fetch: () => new Response(null, { status: 404 }) };`;
 
 export default defineConfig({
   plugins: [
-    fixture,
     cloudflareTest({
       // cloudflare.config.ts を mode test で読む (本番と同じ互換日付とバインディング)
       config: true,
-      // test/fixture/ (test/make-fixture.py) を R2 の fixture/ に置いて、目録から読む
-      // 本番は data.queria.io を GATEWAY で読む。テストは DATA_URL を空にして R2 の DATA を読む
       miniflare: {
-        r2Buckets: ["DATA"],
-        serviceBindings: { GATEWAY: () => new Response(null, { status: 404 }) },
+        assets: { directory: join(OUT, "public"), binding: "ASSETS" },
         workers: [
           // 本番は queria.io の照合の Worker。テストはすべての呼び出しを通す
           {
@@ -67,7 +75,6 @@ export default class extends WorkerEntrypoint {
           },
           { name: "queria-profile", modules: true, script: PROFILE },
         ],
-        bindings: { DATA_URL: "", JGRANTS_SOURCE: "fixture/jgrants.json" },
       },
     }),
   ],

@@ -1,6 +1,6 @@
 # Queria Subsidy Search API
 
-法人番号か、所在地・業種・従業員数を渡すと、対象になりうる補助金の募集回を返す API です。補助金は Jグランツ（デジタル庁）に載っているもので、Queria の公開データセット `queria/jgrants` から読みます。
+法人番号か、所在地・業種・従業員数を渡すと、対象になりうる補助金の募集回を返す API です。補助金は Jグランツ（デジタル庁）に載っているもので、Queria の公開データセット `queria/jgrants` を使います。
 
 このリポジトリは、Queria が運用する API（subsidies.queria.io）のソースです。自分の Cloudflare アカウントで同じ API を動かすこともできます（[セルフホスト](#セルフホスト)）。
 
@@ -44,21 +44,15 @@ pnpm self-host
 
 `https://subsidies.<アカウントのサブドメイン>.workers.dev` で API が動きます。設定は [`cloudflare.config.ts`](cloudflare.config.ts) の `self-host` にあります。
 
-- 補助金の募集回は Queria が公開しているデータセット（`https://data.queria.io/datasets/queria/jgrants/`）から HTTP の Range で読みます。データのコピーもバケットも要りません。Queria の毎日の更新にそのまま追従します
+- 補助金の募集回は Queria が公開しているデータセット（`https://data.queria.io/datasets/queria/jgrants/`）から取得し、検索用の索引にして Worker と一緒にデプロイします。バケットは要りません。新しい募集回を取り込むには、`pnpm self-host` をもう一度実行します
 - 法人番号（`legal_entity_number`）で引くには、同じアカウントに [Queria のプロファイル API](https://github.com/queria-io/profile) を `profile` の名前でセルフホストし、`cloudflare.config.ts` の `self-host` にある `PROFILE` のコメントを外してデプロイし直します。設定しないときは、`legal_entity_number` を渡すと 400 を返します。所在地・業種・従業員数を渡す呼び出しはそのまま使えます
-- data.queria.io の上限は IP アドレスごとに 1 分 300 回のデータファイルの読みです。足りないときは、Queria の API トークン（`qk_`）を secret の `QUERIA_TOKEN` に入れます。上限がトークンごとに 1 分 3,000 回になります。`read -rs` でトークンを入力すると、シェルの履歴に残りません
-
-  ```bash
-  read -rs QUERIA_TOKEN
-  pnpm exec cf workers secrets update QUERIA_TOKEN --worker subsidies --mode self-host --type secret_text --text "$QUERIA_TOKEN"
-  unset QUERIA_TOKEN
-  ```
 - API キーの照合と回数の上限は付けていません。外に公開するときは、Cloudflare の WAF のレート制限などで上限をかけます
 
 ## 開発
 
 ```bash
 pnpm install
+pnpm dev         # 索引を作り、http://localhost:8787 で動かす
 pnpm test        # vitest (Workers ランタイム)
 pnpm typecheck
 pnpm check       # oxlint + oxfmt --check
@@ -70,7 +64,11 @@ pnpm check       # oxlint + oxfmt --check
 
 Cloudflare の Workers Builds が、`production` ブランチへの push で本番（`queria-subsidies`、https://subsidies.queria.io）に、`main` への push で stg（`queria-subsidies-stg`、https://subsidies.stg.queria.io）にデプロイします。main に入った変更は、main → production の PR を「Create a merge commit」でマージすると本番に出ます。
 
-stg は誰でも呼べますが、stg の Queria で発行した API キーが要ります。キーは stg の Queria で照合します。データは本番と同じ data.queria.io の公開データセットを読みます。手でデプロイするときは `pnpm run deploy`（本番）か `pnpm run deploy:stg`（stg）を実行します。
+stg は誰でも呼べますが、stg の Queria で発行した API キーが要ります。キーは stg の Queria で照合します。
+
+募集回の索引はデプロイのときに、公開データセットから [static-db-builder](https://github.com/queria-io/static-db-builder) で作ります。本番は `.github/workflows/deploy.yml` が 1 日 2 回、deploy hook（シークレット `WORKERS_DEPLOY_HOOK_URL`）でデプロイし直し、データセットの更新を取り込みます。stg の索引は、main に push したときだけ新しくなります。
+
+手でデプロイするときは `pnpm run deploy`（本番）か `pnpm run deploy:stg`（stg）を実行します。
 
 ## ライセンス
 
