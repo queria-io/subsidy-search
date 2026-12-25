@@ -134,6 +134,26 @@ describe("法人番号", () => {
 });
 
 describe("入力の検査", () => {
+  it("未定義のクエリパラメータがあると 400 とその名前を返す", async () => {
+    const { status, body } = await get("industry=E&limt=5");
+    expect(status).toBe(400);
+    expect(body.error).toEqual({ code: "invalid_request", message: "Unknown parameter: limt" });
+  });
+
+  it("認証用の key を受け付ける", async () => {
+    expect((await get("key=test&limit=1")).status).toBe(200);
+  });
+
+  it("POST は JSON の内容にかかわらず 405 を返す", async () => {
+    const response = await exports.default.fetch("https://subsidies.test/v1/subsidies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ limt: 5 }),
+    });
+    expect(response.status).toBe(405);
+    expect(response.headers.get("Allow")).toBe("GET");
+  });
+
   it.each([
     "legal_entity_number=123",
     "prefecture_code=48",

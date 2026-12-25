@@ -24,6 +24,10 @@
 
 プロファイル API はサービスバインディング (`PROFILE`、entrypoint は `Internal`) で呼びます。API キーはこの Worker の入口で照合し、プロファイル API では照合しません。`PROFILE` が無いとき (セルフホスト・手元) は、`legal_entity_number` を渡すと 400 (`invalid_request`) を返します。
 
+## 入力の検査
+
+`GET /v1/subsidies` は OpenAPI のクエリパラメータと認証用の `key` を受け付けます。ほかの名前が含まれている場合は、法人や補助金のデータを読む前に 400（`invalid_request`）を返します。
+
 ## 照合の規則
 
 条件ごとに、一致 (`match`)・不一致・判定できない (`unknown`) のどれかに判定します。不一致の条件が 1 つでもある募集回は返しません。判定できない条件は外す理由にせず、`unknown` と書いて返します。
