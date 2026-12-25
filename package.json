@@ -4,10 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "cf deploy",
-    "deploy:stg": "cf deploy --mode stg",
-    "dev": "cf dev --mode development",
-    "self-host": "cf deploy --mode self-host",
+    "dev": "pnpm build:data && cf dev",
+    "build:data": "sdb build",
+    "build": "pnpm build:data && cf build",
+    "deploy": "pnpm build:data && cf deploy",
+    "deploy:stg": "pnpm build:data && cf deploy --mode stg",
+    "self-host": "pnpm build:data && cf deploy --mode self-host",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check": "oxlint && oxfmt --check .",
@@ -15,20 +17,22 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
-    "@queria-io/fdl": "^0.32.0",
     "hono": "^4.13.14",
-    "hyparquet": "^1.33.0",
+    "static-db-builder": "^0.10.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@cloudflare/vitest-plugin": "^1.0.0",
     "@cloudflare/workers-types": "^5.20261104.1",
+    "@queria-io/fdl": "^0.32.0",
+    "@types/node": "26.6.12",
     "cf": "1.1.0",
     "oxfmt": "^0.73.0",
     "oxlint": "^1.76.0",
     "typescript": "^5.7.4",
-    "vitest": "^4.1.0",
-    "wrangler": "^4.163.0"
+    "vite": "^8.4.0",
+    "vitest": "^4.1.0"
   },
   "packageManager": "pnpm@10.17.1"
 }

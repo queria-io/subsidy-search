@@ -1,8 +1,0 @@
-{
-  "version": "fixture",
-  "tables": {
-    "subsidy.conditions": ["subsidy/conditions/a.parquet"],
-    "subsidy.rounds": ["subsidy/rounds/a.parquet"],
-    "subsidy.subsidies": ["subsidy/subsidies/a.parquet"]
-  }
-}

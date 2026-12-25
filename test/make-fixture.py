@@ -1,13 +1,12 @@
 """テストのデータ (test/fixture/) を作る。
 
-jgrants の subsidy.conditions (市区町村名は空白と都道府県名を除いた形)・subsidy.rounds・subsidy.subsidies と同じ列を持つ、手で書いた数行の Parquet と、
-目録 (jgrants.json、src/source.ts が読む形) を書く。受付期間は、試験を流す日によらず受付中・受付終了・受付開始前が
+jgrants の subsidy.conditions (市区町村名は空白と都道府県名を除いた形)・subsidy.rounds・subsidy.subsidies と同じ列を持つ、手で書いた数行の Parquet を書く。
+索引は vitest.config.ts がここから作る。受付期間は、試験を流す日によらず受付中・受付終了・受付開始前が
 決まるように、遠い過去と遠い未来にしてある。
 
     uv run --with duckdb python test/make-fixture.py
 """
 
-import json
 import shutil
 from pathlib import Path
 
@@ -38,6 +37,7 @@ ROUNDS = [
 
 if OUT.exists():
     shutil.rmtree(OUT)
+OUT.mkdir()
 con = duckdb.connect()
 con.execute("SET TimeZone = 'UTC'")
 con.execute(
@@ -65,10 +65,5 @@ for rid, title, prefs, muni, inds, emax, emin, (start, end), purposes in ROUNDS:
         [sid, title, purposes, f"https://www.jgrants-portal.go.jp/subsidy/{sid}"],
     )
 
-tables = {}
 for name in ["conditions", "rounds", "subsidies"]:
-    path = f"subsidy/{name}/a.parquet"
-    (OUT / path).parent.mkdir(parents=True, exist_ok=True)
-    con.execute(f"COPY (FROM {name} ORDER BY ALL) TO '{OUT / path}' (FORMAT parquet)")
-    tables[f"subsidy.{name}"] = [path]
-(OUT / "jgrants.json").write_text(json.dumps({"version": "fixture", "tables": tables}, indent=2) + "\n")
+    con.execute(f"COPY (FROM {name} ORDER BY ALL) TO '{OUT / name}.parquet' (FORMAT parquet)")

@@ -1,0 +1,19 @@
+name: Deploy
+
+# 募集回の索引は Worker の静的アセットに入る (sdb.config.ts)。jgrants データセットの毎日の更新を取り込むため、
+# Workers Builds の deploy hook で本番の Worker をビルドし直してデプロイする
+on:
+  schedule:
+    - cron: "0 3,15 * * *" # 毎日 12:00 と 24:00 JST。データセットの更新 (毎日 1 回) が遅れても、半日以内に取り込む
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS -X POST "$DEPLOY_HOOK"
+        env:
+          DEPLOY_HOOK: ${{ secrets.WORKERS_DEPLOY_HOOK_URL }}

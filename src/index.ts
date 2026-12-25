@@ -1,20 +1,17 @@
 // 補助金の検索 API (subsidies.queria.io)。法人番号か、所在地・業種・従業員数から、対象になりうる補助金の募集回を返す。
 // 補助金の条件は jgrants の subsidy.conditions、法人の属性はプロファイル API から引く。
 // エラーの形・CORS・API キーの照合 (/v1/*) は src/api/app.ts
-import { type ApiBindings, apiApp, fail, waitUntilOf } from "./api/app";
+import { type ApiBindings, apiApp, fail } from "./api/app";
 import { ApiError, errorResponse } from "./api/errors";
 
 import { sourceOf } from "./attribution";
 import { type Applicant, type Company, findCompany } from "./company";
+import { type DataEnv, openData } from "./data";
 import { DOCS_HTML, openapi } from "./openapi";
-import type { ReadLog } from "./parquet";
-import { type DataEnv, loadIndex, storeAt } from "./source";
-import { loadRounds, search, type Status } from "./subsidies";
+import { search, type Status } from "./subsidies";
 
 export type Env = DataEnv &
   ApiBindings & {
-    /** jgrants の FDL のリポジトリ (「…/」) か目録 (「….json」)。src/source.ts */
-    JGRANTS_SOURCE: string;
     /** プロファイル API (entrypoint は Internal)。法人番号から所在地と従業員数を引く。無ければ legal_entity_number を受けない (セルフホスト・手元) */
     PROFILE?: Fetcher;
   };
@@ -128,17 +125,16 @@ app.get("/v1/subsidies", async (c) => {
     return fail("not_found", `No company has the corporate number ${p.legalEntityNumber}`);
   }
   const applicant = applicantOf(p, company);
-  const log: ReadLog = { reads: 0, bytes: 0 };
   const started = Date.now();
-  const index = await loadIndex(storeAt(env), env.JGRANTS_SOURCE, waitUntilOf(c));
-  const matches = search(await loadRounds(index, log), {
+  const data = await openData(env);
+  const matches = await search(data, {
     applicant,
     status: p.status,
     purpose: p.purpose,
     now: new Date(),
   });
-  // 読んだ量と時間だけを残す (問い合わせの中身は残さない)
-  console.log(JSON.stringify({ path: "/v1/subsidies", ms: Date.now() - started, ...log }));
+  // 時間だけを残す (問い合わせの中身は残さない)
+  console.log(JSON.stringify({ path: "/v1/subsidies", ms: Date.now() - started }));
   return c.json({
     applicant,
     company,
@@ -148,7 +144,7 @@ app.get("/v1/subsidies", async (c) => {
       round_id: r.round_id,
       title: r.title,
       subsidy_rate: r.subsidy_rate,
-      subsidy_max_limit: r.subsidy_max_limit,
+      subsidy_max_limit: r.subsidy_max_limit === null ? null : Number(r.subsidy_max_limit),
       acceptance_start_at: r.acceptance_start_at,
       acceptance_end_at: r.acceptance_end_at,
       municipality_name: r.municipality_name,
@@ -156,7 +152,7 @@ app.get("/v1/subsidies", async (c) => {
       portal_url: r.portal_url,
       conditions,
     })),
-    source: sourceOf(index.version),
+    source: sourceOf(data.version),
   });
 });
 
