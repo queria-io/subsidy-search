@@ -1,17 +1,10 @@
 import { env, exports } from "cloudflare:workers";
 import { createExecutionContext } from "cloudflare:test";
-import { beforeAll, describe, expect, it } from "vitest";
-
-// test/make-fixture.py が書いた 12 の募集回 (r01〜r12)
-import files from "virtual:fixture";
+import { describe, expect, it } from "vitest";
 
 import worker from "../src/index";
 
-beforeAll(async () => {
-  await Promise.all(
-    Object.entries(files).map(([path, body]) => env.DATA.put(`fixture/${path}`, body)),
-  );
-});
+// 表は test/make-fixture.py が書いた 12 の募集回 (r01〜r12)。索引は vitest.config.ts が作る
 
 type Body = {
   applicant: Record<string, unknown>;
@@ -57,6 +50,17 @@ describe("所在地・業種・従業員数で絞る", () => {
   it("市区町村の補助金は市区町村名で比較する", async () => {
     expect(ids((await get("prefecture_code=24&city=鈴鹿市")).body)).toContain("r12");
     expect(ids((await get("prefecture_code=24&city=津市")).body)).not.toContain("r12");
+  });
+
+  it("都道府県が分からなければ、市区町村名だけでは外さない", async () => {
+    const { body } = await get("city=津市");
+    expect(ids(body)).toContain("r12");
+    expect(body.results.find((r) => r.round_id === "r12")?.conditions.area).toBe("unknown");
+  });
+
+  it("索引のファイルは外から読めない", async () => {
+    const response = await exports.default.fetch("https://subsidies.test/data/manifest.json");
+    expect(response.status).toBe(404);
   });
 
   it("政令市の補助金は区の法人にも当てはまる", async () => {
