@@ -24,6 +24,8 @@ curl -H "Authorization: Bearer $QUERIA_API_KEY" "https://subsidies.queria.io/v1/
 | `status` | `open`（受付中、既定）・`upcoming`（受付開始前）・`all` |
 | `limit` | 返す件数（1〜20、既定 10） |
 
+上の表の引数とブラウザ用の `key` 以外をクエリに指定すると、HTTP 400（`invalid_request`）を返します。たとえば `limt=5` と書くと、`error.message` に `Unknown parameter: limt` と表示されます。
+
 応答の `results` は受付終了の近い順の募集回です。各募集回の `conditions` に、対象地域・業種・従業員数のそれぞれが一致 (`match`) か判定できない (`unknown`) かを書きます。条件に合わない募集回は返しません。法人の値か補助金の条件が分からないときは `unknown` にして、結果に残します。
 
 結果は申請できることを保証しません。申請の前に、各募集回の `portal_url`（Jグランツのページ）で公募要領を確認してください。
