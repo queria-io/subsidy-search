@@ -27,8 +27,7 @@ const order = ["acceptance_end_at", "round_id"];
 // 2 つの表の列の型 (src/sdb.generated.ts) は同じにしておく。受付中の募集回にたまたま未記入が無い日に作り直しても、
 // 一度 nullable にした列は nullable のまま変わらない
 export default {
-  source: withRounds(fdl("https://data.queria.io/datasets/queria/jgrants/")),
-  schema: "subsidy",
+  source: withRounds(fdl("https://data.queria.io/datasets/queria/jgrants/", { schema: "subsidy" })),
   indexes: {
     all_rounds: { query: query({ order }) },
     current_rounds: { query: query({ order }) },
