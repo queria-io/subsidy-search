@@ -115,6 +115,15 @@ describe("法人番号", () => {
     expect(ids(body)).toContain("r09");
   });
 
+  it("引数の都道府県が法人の所在地と違うときは、法人の市区町村名を使わない", async () => {
+    const other = await get("legal_entity_number=1234567890123&prefecture_code=14");
+    expect(other.body.applicant).toMatchObject({ prefecture_code: "14", city_name: null });
+    // 横浜市の補助金は、市区町村が分からないので外さない
+    expect(other.body.results.find((r) => r.round_id === "r10")?.conditions.area).toBe("unknown");
+    const same = await get("legal_entity_number=1234567890123&prefecture_code=08");
+    expect(same.body.applicant).toMatchObject({ prefecture_code: "08", city_name: "つくば市" });
+  });
+
   it("無い法人は 404", async () => {
     const { status, body } = await get("legal_entity_number=9999999999999");
     expect(status).toBe(404);
