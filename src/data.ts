@@ -1,5 +1,5 @@
 // 補助金の募集回の索引を読む。索引は sdb build が jgrants から作り (sdb.config.ts)、Worker と一緒に静的アセットとしてデプロイする
-import { createClient, httpFiles, loadManifest, type Transport } from "static-db-builder/client";
+import { createClient, loadManifest } from "static-db-builder/client";
 
 import { type Database, type Rows, search } from "./sdb.generated";
 
@@ -17,16 +17,19 @@ export type Data = { version: string; db: Database };
  */
 const kept = new Map<string, ArrayBuffer>();
 
-const keep =
-  (files: Transport["files"]): Transport["files"] =>
-  async (path) => {
-    const found = kept.get(path) ?? (await files(path));
-    if (found) kept.set(path, found);
-    return found;
-  };
+const filesOf = (assets: Fetcher) => async (path: string) => {
+  const found = kept.get(path);
+  if (found) return found;
+  const response = await assets.fetch(`https://assets.local/${path}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+  const file = await response.arrayBuffer();
+  kept.set(path, file);
+  return file;
+};
 
 export const openData = async (env: DataEnv): Promise<Data> => {
-  const files = keep(httpFiles("https://assets.local/", (url) => env.ASSETS.fetch(url)));
-  const manifest = await loadManifest(search.destination, files);
-  return { version: manifest.version, db: await createClient(search, { files, manifest }) };
+  const files = filesOf(env.ASSETS);
+  const manifest = await loadManifest(search, { files });
+  return { version: manifest.sourceVersion, db: await createClient(search, { files, manifest }) };
 };
