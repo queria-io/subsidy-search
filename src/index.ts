@@ -69,6 +69,9 @@ const isStatus = (s: string): s is Status => (STATUSES as readonly string[]).inc
 
 const parse = (params: URLSearchParams): Parsed<Params> => {
   rejectUnknown(params, QUERY_NAMES);
+  // どの値を使うか決められないので、先頭の値で答えずに断る
+  const repeated = QUERY_NAMES.find((name) => params.getAll(name).length > 1);
+  if (repeated !== undefined) return invalid(`Pass ${repeated} only once`);
   const status = params.get("status") || "open";
   if (!isStatus(status)) return invalid("status must be open, upcoming or all");
   const legalEntityNumber = optional(

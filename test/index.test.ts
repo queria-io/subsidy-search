@@ -149,6 +149,15 @@ describe("入力の検査", () => {
     expect(body.error).toEqual({ code: "invalid_request", message: "Unknown parameter: limt" });
   });
 
+  it("同じパラメータを 2 回渡すと 400 とその名前を返す", async () => {
+    const { status, body } = await get("prefecture_code=08&prefecture_code=13");
+    expect(status).toBe(400);
+    expect(body.error).toEqual({
+      code: "invalid_request",
+      message: "Pass prefecture_code only once",
+    });
+  });
+
   it("認証用の key を受け付ける", async () => {
     expect((await get("key=test&limit=1")).status).toBe(200);
   });
