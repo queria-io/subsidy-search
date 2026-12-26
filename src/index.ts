@@ -69,6 +69,9 @@ const isStatus = (s: string): s is Status => (STATUSES as readonly string[]).inc
 
 const parse = (params: URLSearchParams): Parsed<Params> => {
   rejectUnknown(params, QUERY_NAMES);
+  // どの値を使うか決められないので、先頭の値で答えずに断る
+  const repeated = QUERY_NAMES.find((name) => params.getAll(name).length > 1);
+  if (repeated !== undefined) return invalid(`Pass ${repeated} only once`);
   const status = params.get("status") || "open";
   if (!isStatus(status)) return invalid("status must be open, upcoming or all");
   const legalEntityNumber = optional(
@@ -101,13 +104,20 @@ const parse = (params: URLSearchParams): Parsed<Params> => {
   });
 };
 
-/** 引数で渡した値を、法人番号で引いた値より優先する */
-const applicantOf = (p: Params, company: Company | null): Applicant => ({
-  prefecture_code: p.prefectureCode ?? company?.prefecture_code ?? null,
-  city_name: p.city ?? company?.city_name ?? null,
-  industry_code: p.industry,
-  employees: p.employees ?? company?.employees ?? null,
-});
+/**
+ * 引数で渡した値を、法人番号で引いた値より優先する。引数の都道府県が法人の所在地と違うときは、法人の市区町村名を使わない
+ * (別の都道府県の市区町村名と比べると、その都道府県の市区町村の補助金がすべて不一致になる)
+ */
+const applicantOf = (p: Params, company: Company | null): Applicant => {
+  const prefectureCode = p.prefectureCode ?? company?.prefecture_code ?? null;
+  const companyCity = company?.prefecture_code === prefectureCode ? company.city_name : null;
+  return {
+    prefecture_code: prefectureCode,
+    city_name: p.city ?? companyCity,
+    industry_code: p.industry,
+    employees: p.employees ?? company?.employees ?? null,
+  };
+};
 
 const app = apiApp<{ Bindings: Env }>("subsidies");
 

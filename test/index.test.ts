@@ -115,6 +115,15 @@ describe("法人番号", () => {
     expect(ids(body)).toContain("r09");
   });
 
+  it("引数の都道府県が法人の所在地と違うときは、法人の市区町村名を使わない", async () => {
+    const other = await get("legal_entity_number=1234567890123&prefecture_code=14");
+    expect(other.body.applicant).toMatchObject({ prefecture_code: "14", city_name: null });
+    // 横浜市の補助金は、市区町村が分からないので外さない
+    expect(other.body.results.find((r) => r.round_id === "r10")?.conditions.area).toBe("unknown");
+    const same = await get("legal_entity_number=1234567890123&prefecture_code=08");
+    expect(same.body.applicant).toMatchObject({ prefecture_code: "08", city_name: "つくば市" });
+  });
+
   it("無い法人は 404", async () => {
     const { status, body } = await get("legal_entity_number=9999999999999");
     expect(status).toBe(404);
@@ -138,6 +147,15 @@ describe("入力の検査", () => {
     const { status, body } = await get("industry=E&limt=5");
     expect(status).toBe(400);
     expect(body.error).toEqual({ code: "invalid_request", message: "Unknown parameter: limt" });
+  });
+
+  it("同じパラメータを 2 回渡すと 400 とその名前を返す", async () => {
+    const { status, body } = await get("prefecture_code=08&prefecture_code=13");
+    expect(status).toBe(400);
+    expect(body.error).toEqual({
+      code: "invalid_request",
+      message: "Pass prefecture_code only once",
+    });
   });
 
   it("認証用の key を受け付ける", async () => {

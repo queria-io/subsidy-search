@@ -86,7 +86,7 @@ export const openapi = {
         responses: {
           200: json(ref("SubsidySearch"), "比較した法人の値と、受付終了の近い順の募集回"),
           400: error(
-            "未定義のクエリパラメータまたは不正な値 (code: invalid_request)。message に該当する項目名を返します",
+            "未定義のクエリパラメータ、同じパラメータの繰り返し、または不正な値 (code: invalid_request)。message に該当する項目名を返します",
           ),
           401: error("API キーが無いか正しくない (code: invalid_key)"),
           403: error(
