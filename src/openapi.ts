@@ -88,13 +88,15 @@ export const openapi = {
           400: error(
             "未定義のクエリパラメータ、同じパラメータの繰り返し、または不正な値 (code: invalid_request)。message に該当する項目名を返します",
           ),
-          401: error("API キーが無いか正しくない (code: invalid_key)"),
+          401: error(
+            "API キーが無いか正しくない (code: invalid_key) か、有効期限が切れている (code: key_expired)",
+          ),
           403: error(
-            "キーが止められている (code: key_suspended) か、キーに登録していない Origin から呼んだ (code: origin_not_allowed)",
+            "キーが止められている (code: key_suspended)、キーに登録していない Origin から呼んだ (code: origin_not_allowed)、キーでこの API を許可していない (code: api_not_allowed)",
           ),
           404: error("法人番号の法人が無い (code: not_found)"),
           429: error(
-            "回数の上限を超えた (code: rate_limited)。無料のキーは 1 分に 300 回・1 日 5 万回、Pro のキーは 1 分に 3,000 回",
+            "回数の上限を超えた (code: rate_limited)。無料のキーは 1 分に 300 回・1 日 5 万回、Pro のキーは 1 分に 3,000 回。アカウントの月間枠を使い切ったときは code: quota_exceeded。Retry-After に次に呼べるまでの秒数",
           ),
           500: error("サーバーの問題 (code: internal)"),
         },
