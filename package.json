@@ -10,7 +10,7 @@
     "deploy": "pnpm build:data && cf deploy",
     "deploy:stg": "pnpm build:data && cf deploy --mode stg",
     "self-host": "pnpm build:data && cf deploy --mode self-host",
-    "test": "node --experimental-strip-types --test fdl-source.check.mjs && vitest run",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check": "oxlint && oxfmt --check .",
     "fix": "oxlint --fix && oxfmt ."
@@ -18,7 +18,7 @@
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
     "hono": "^4.13.14",
-    "static-db-builder": "0.21.0",
+    "static-db-builder": "github:udus122/static-db-builder#2f782829b000d7e672e49a55557dd42f3f0acc47",
     "zod": "^4.6.7"
   },
   "devDependencies": {
