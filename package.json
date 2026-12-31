@@ -25,7 +25,7 @@
     "@cloudflare/vite-plugin": "^2.0.3",
     "@cloudflare/vitest-plugin": "^1.0.0",
     "@cloudflare/workers-types": "^5.20261104.1",
-    "@queria-io/fdl": "^0.33.2",
+    "@queria-io/fdl-files": "github:queria-io/fdl-js#7fdf3fc38797b4d6d0f4bbdcd43cc370d183d520&path:/packages/files",
     "@types/node": "26.6.12",
     "cf": "1.1.0",
     "oxfmt": "^0.73.0",

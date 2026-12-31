@@ -1,8 +1,10 @@
-import type { SourcePlugin } from "static-db-builder/build";
+import { fdlSource } from "@queria-io/fdl-files/sdb";
+import { describeSource, type SourcePlugin } from "static-db-builder/build";
 import { query } from "static-db-builder/engine/parquet";
 import { workersAssets } from "static-db-builder/host/workers-assets";
-import { fdl } from "static-db-builder/source/fdl";
 import { views } from "static-db-builder/source/views";
+
+const fdl = fdlSource(describeSource);
 
 const rounds = `
   select c.round_id, c.subsidy_id, s.title,
