@@ -10,7 +10,7 @@
     "deploy": "pnpm build:data && cf deploy",
     "deploy:stg": "pnpm build:data && cf deploy --mode stg",
     "self-host": "pnpm build:data && cf deploy --mode self-host",
-    "test": "vitest run",
+    "test": "node --experimental-strip-types --test fdl-source.check.mjs && vitest run",
     "typecheck": "tsc --noEmit",
     "check": "oxlint && oxfmt --check .",
     "fix": "oxlint --fix && oxfmt ."
@@ -18,14 +18,14 @@
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
     "hono": "^4.13.14",
-    "static-db-builder": "^0.19.0",
+    "static-db-builder": "0.21.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.3",
     "@cloudflare/vitest-plugin": "^1.0.0",
     "@cloudflare/workers-types": "^5.20261104.1",
-    "@queria-io/fdl-files": "github:queria-io/fdl-js#b2f291fa18f61d5a624dfcd2745e4bf780774d04&path:/packages/files",
+    "@queria-io/fdl": "0.37.0",
     "@types/node": "26.6.12",
     "cf": "1.1.0",
     "oxfmt": "^0.73.0",

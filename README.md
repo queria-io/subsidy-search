@@ -52,6 +52,8 @@ pnpm self-host
 
 ## 開発
 
+索引を作るときは、FDL SDK で公開バージョンを一度だけ選び、目録のハッシュを確認します。DuckDB がそのコミットの Iceberg カタログを開き、削除済みの行を除いて読みます。
+
 ```bash
 pnpm install
 pnpm dev         # 索引を作り、http://localhost:8787 で動かす
