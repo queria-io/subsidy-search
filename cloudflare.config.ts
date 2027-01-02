@@ -13,7 +13,12 @@ const ASSETS = bindings.assets();
 // 静的アセットはまず Worker が受ける。外からは返さない
 const assets = { runWorkerFirst: true };
 // 呼び出しのログ (URL に検索の条件が入る) は残さない
-const observability = { enabled: true, headSamplingRate: 1, logs: { invocationLogs: false } };
+const observability = {
+  enabled: true,
+  headSamplingRate: 1,
+  redactQueryString: true,
+  logs: { invocationLogs: false },
+};
 
 export default defineConfig(({ mode }) => {
   switch (mode) {
